@@ -1,0 +1,14 @@
+# Ignore local secrets and runtime files, keep shared agent skills and agents
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+/build/
+coverage/
+.DS_Store
+
+.claude/*
+!.claude/skills/
+!.claude/agents/
+.claude/worktrees/
