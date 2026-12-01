@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createLatest } from '../lib/async.ts';
 import { messageOf } from '../lib/api.ts';
 import { canRestore } from '../lib/permissions.ts';
 import { navigate } from '../lib/route.ts';
@@ -16,10 +17,12 @@ export function Archived() {
   const [restored, setRestored] = useState(false);
   const [failures, setFailures] = useState<Record<string, string>>({});
 
+  const begin = useRef(createLatest()).current;
   const load = useCallback(() => {
+    const isCurrent = begin();
     api<{ cards: Card[] }>('GET', '/api/cards/archived')
-      .then((r) => { setCards(r.cards); setLoadFailed(false); })
-      .catch(() => setLoadFailed(true));
+      .then((r) => { if (isCurrent()) { setCards(r.cards); setLoadFailed(false); } })
+      .catch(() => { if (isCurrent()) setLoadFailed(true); });
   }, [api]);
   useEffect(() => { if (!disconnected) load(); }, [load, board?.lastSeq, online, disconnected]);
 

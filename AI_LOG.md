@@ -34,3 +34,22 @@
 - **AI choices to confirm:** UI wording not given by the mocks; "Discard changes" offers Undo; a confirmation before discarding a read-only draft; "Back online" hides after 5 s; reconnect waits grow from 0.5 s to 10 s.
 - **Open:** Q-010 (host), Q-016 (password rules, sign-in rate limiting).
 - **Human review:** approved
+
+## 2026-12-01 · Q-016 hardening, CI and PR #1 review fixes (`feat/frontend-ui`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5), with three read-only review sub-agents (performance, security, concurrency and reliability).
+- **Asked:** close Q-016, run the tests in CI, review PR #1, then fix findings 1-5 and 7-9 with regression tests.
+- **Decided by the user:** at least 8 characters for a new password; 5 failed sign-ins in 15 minutes per IP and login (Q-016); C-003 supersedes C-002; findings 6 and 10 stay as notes in ARCHITECTURE.md.
+- **Produced:** the in-memory sign-in limit and `X-Real-IP` in nginx; a CI job for type check, API tests and web unit tests beside the ledger lint; these fixes:
+  1. A save conflict no longer stores a broken draft, and broken stored drafts are ignored.
+  2. The conflict screen marks "Changed" only on the side that changed the field.
+  3. nginx does not log `/invite/` and sends `Referrer-Policy: no-referrer` there.
+  4. Accepting an invite takes the board lock and never replaces an existing password.
+  5. Invalid or unauthenticated WebSocket messages no longer reset the silence timeout.
+  7. Archive and delete send the version shown when the confirmation opened.
+  8. A reconnect during a draft sync runs the sync again.
+  9. Older notification and archived-card responses no longer overwrite newer data.
+- **Checks:** the new tests failed before the code (sign-in limit: type check; API review fixes: 4 of 4; web review fixes: the test file failed to load). Final run: type check and build passed, API 58/58, web unit 49/49, browser 30/30, ledger lint passed with two file-size warnings. In a real nginx container an invite request sent the header and left no token in the logs.
+- **Test limits:** the screen wiring for fixes 1, 7, 8 and 9 has no component test; their rules are tested in `src/lib`.
+- **Open:** Q-010 (host); review findings 6 (database role) and 10 (replay backpressure).
+- **Human review:** approved

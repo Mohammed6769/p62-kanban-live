@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ApiError, messageOf, type Api } from './lib/api.ts';
+import { coalesce, createNotificationFeed } from './lib/async.ts';
 import { createDraftStore, type Draft, type DraftStore } from './lib/drafts.ts';
 import { noFilters, type Filters } from './lib/filters.ts';
 import { connectLive, type Live, type Status } from './lib/live.ts';
@@ -71,7 +72,7 @@ export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, c
   const [filters, setFilters] = useState<Filters>(noFilters);
   const live = useRef<Live | null>(null);
   const viewing = useRef<string | null>(null);
-  const syncing = useRef(false);
+  const feed = useRef(createNotificationFeed()).current;
   const unsent = useRef(new Map<string, unknown>()).current;
 
   const drafts = useMemo(() => createDraftStore(localStorage, user.id), [user.id]);
@@ -91,32 +92,28 @@ export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, c
   const loadNotifications = useCallback(() => {
     if (meRef.current.role === 'guest') return;
     setNotificationsError('');
+    const request = feed.begin();
     api<{ notifications: Notification[] }>('GET', '/api/notifications')
-      .then((r) => setNotifications(r.notifications))
-      .catch((error) => setNotificationsError(messageOf(error)));
-  }, [api]);
+      .then((r) => { if (request.isCurrent()) setNotifications((list) => request.merge(r.notifications, list ?? [])); })
+      .catch((error) => { if (request.isCurrent()) setNotificationsError(messageOf(error)); });
+  }, [api, feed]);
 
   const fetchSnapshot = useCallback(async () => {
     boardRef.current = fromSnapshot(await api<Snapshot>('GET', '/api/board'));
     setBoard(boardRef.current);
   }, [api]);
 
-  const sync = useCallback(async () => {
-    if (syncing.current || meRef.current.role === 'guest') return;
-    syncing.current = true;
-    try {
-      const { saved } = await syncDrafts({
-        store: drafts,
-        fetchCard: async (id) => (await api<{ card: Card }>('GET', `/api/cards/${id}`)).card,
-        canEdit: (card) => canEdit(meRef.current.role, card, boardRef.current!.columns),
-        save: async (cardId, version, changes) =>
-          (await api<{ card: Card }>('PATCH', `/api/cards/${cardId}`, { version, changes })).card,
-      });
-      saved.forEach(applyReply);
-    } finally {
-      syncing.current = false;
-    }
-  }, [api, drafts, applyReply]);
+  const sync = useMemo(() => coalesce(async () => {
+    if (meRef.current.role === 'guest') return;
+    const { saved } = await syncDrafts({
+      store: drafts,
+      fetchCard: async (id) => (await api<{ card: Card }>('GET', `/api/cards/${id}`)).card,
+      canEdit: (card) => canEdit(meRef.current.role, card, boardRef.current!.columns),
+      save: async (cardId, version, changes) =>
+        (await api<{ card: Card }>('PATCH', `/api/cards/${cardId}`, { version, changes })).card,
+    });
+    saved.forEach(applyReply);
+  }), [api, drafts, applyReply]);
 
   const [loadAttempt, setLoadAttempt] = useState(0);
   useEffect(() => {
@@ -159,7 +156,10 @@ export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, c
           const own = list.find((p) => p.id === user.id);
           if (own && own.role !== meRef.current.role) setMe((current) => ({ ...current, role: own.role }));
         },
-        onNotification: (n) => setNotifications((list) => [n, ...(list ?? []).filter((x) => x.id !== n.id)]),
+        onNotification: (n) => {
+          feed.arrived(n.id);
+          setNotifications((list) => [n, ...(list ?? []).filter((x) => x.id !== n.id)]);
+        },
         onSessionEnded,
         onReload: () => { fetchSnapshot().catch(() => {}); },
       });

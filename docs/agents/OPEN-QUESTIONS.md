@@ -24,7 +24,7 @@
 - Q-013 · Can a delivered card be moved back to an active column? · _answered_
 - Q-014 · What are the presence timings? · _answered_
 - Q-015 · When is a date-only due date due, and how often is it checked? · _answered_
-- Q-016 · What password and sign-in protection rules apply?
+- Q-016 · What password and sign-in protection rules apply? · _answered_
 - Q-017 · Must the app open while offline? · _answered_
 - Q-018 · Which drafts sync automatically on reconnect? · _answered_
 - Q-019 · When is a card overdue in the filter? · _answered_
@@ -181,13 +181,14 @@
 - **Confirmed:** 2026-12-01
 
 ## Q-016 · What password and sign-in protection rules apply?
-- **Status:** open
-- **Blocks:** password strength rules and sign-in rate limiting; to be answered before live deployment
+- **Status:** answered
+- **Blocks:** nothing
 - **Who answers:** Mohammed6769
 - **Question:** Is there a minimum password length or other rule, and should failed sign-ins be limited? Today any password of 1 to 200 characters is accepted and attempts are not limited.
 - **Proposed answer:**
-- **Answer:**
-- **Recorded as:**
+- **Answer:** (2026-12-01) A new password needs at least 8 characters. Sign-in is limited in memory per IP and username pair: after 5 failures in 15 minutes, attempts get 429 until the window ends; a successful sign-in clears the count. nginx passes the client IP in X-Real-IP. Existing shorter passwords still sign in.
+- **Recorded as:** C-003
+- **Confirmed:** 2026-12-01
 
 ## Q-017 · Must the app open while offline?
 - **Status:** answered

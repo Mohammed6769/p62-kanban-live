@@ -57,6 +57,12 @@ PostgreSQL stores boards, columns, fractional card order, comments, notification
 ## Build, deploy, runtime
 Local services run with `docker compose up` (`D-001`). Node runs the API's TypeScript directly; `tsc` only type-checks. Stack and commands are tracked in [AGENTS.md](../../AGENTS.md).
 
+## Known limitations and deployment notes
+From the PR #1 review (2026-12-01); not fixed yet.
+- **Database role (follow-up, before live deployment):** the API connects as the PostgreSQL superuser that owns the tables, so it could disable the append-only triggers on `event_log`. Run migrations as the owner and the API as a role with only `SELECT` and `INSERT` on `event_log`.
+- **Replay backpressure (follow-up):** WebSocket replay does not wait for slow clients (`ws.ts`, `pump`), so a signed-in client that stops reading can build up server memory.
+- **A proxy in front of nginx (Q-010):** it must not log `/invite/` paths, and it must pass the real client IP, or every user shares one IP in the sign-in limit (C-003). The API must stay unreachable except through the proxy or from localhost.
+
 ## Boundaries
 - Trust boundary: Browser client → Server HTTP/WebSocket (`D-003` enforces role checks server-side; guests cannot mutate).
-- The HTTP and WebSocket protocol is C-002 in [CONTRACTS.md](CONTRACTS.md).
+- The HTTP and WebSocket protocol is C-003 in [CONTRACTS.md](CONTRACTS.md).

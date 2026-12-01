@@ -129,18 +129,18 @@ export function createHub(server: Server, pool: pg.Pool, timeoutMs: number) {
     let connection: Connection | undefined;
     let inbox = Promise.resolve();
     const silence = setTimeout(() => (connection ? drop(connection, CLOSE.timeout) : socket.close(CLOSE.timeout)), timeoutMs);
-    let greeted = false;
 
     socket.on('message', (data) => {
-      if (greeted) silence.refresh();
-      greeted = true;
+      let message: unknown;
+      let valid = true;
+      try {
+        message = JSON.parse(String(data));
+      } catch {
+        valid = false;
+      }
+      if (valid && connection) silence.refresh();
       inbox = inbox.then(async () => {
-        let message: unknown;
-        try {
-          message = JSON.parse(String(data));
-        } catch {
-          return send(socket, { type: 'error', error: new AppError('invalid', 'Messages must be JSON.') });
-        }
+        if (!valid) return send(socket, { type: 'error', error: new AppError('invalid', 'Messages must be JSON.') });
         if (connection) return handle(connection, message);
         await hello(socket, message, (joined) => {
           connection = joined;

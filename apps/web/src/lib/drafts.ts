@@ -40,7 +40,7 @@ export function createDraftStore(storage: Storage, userId: string) {
       raw = stored;
       try {
         const parsed = JSON.parse(stored ?? '[]');
-        cached = Array.isArray(parsed) ? parsed : [];
+        cached = Array.isArray(parsed) ? parsed.filter((d) => d?.cardId && d.base && d.values) : [];
       } catch {
         cached = [];
       }
@@ -63,6 +63,12 @@ export function createDraftStore(storage: Storage, userId: string) {
 
   return {
     all, get, put, remove,
+    /** False when the draft is already gone, for example after a sync saved it. */
+    markConflict(cardId: string) {
+      const draft = get(cardId);
+      if (draft) put({ ...draft, state: 'conflict', offline: false });
+      return !!draft;
+    },
     edit(card: Card, values: CardFields, offline: boolean) {
       const existing = get(card.id);
       const base = existing?.base ?? fieldsOf(card);

@@ -4,6 +4,7 @@ import type pg from 'pg';
 import { z } from 'zod';
 import { transaction } from './db.ts';
 import { AppError } from './errors.ts';
+import type { LoginLimit } from './login-limit.ts';
 import { requireCoordinator, type User } from './permissions.ts';
 import { id, parse, role, text } from './validate.ts';
 
@@ -47,17 +48,21 @@ async function createSession(db: pg.Pool | pg.PoolClient, userId: string): Promi
   return token;
 }
 
+/** Sign-in accepts shorter passwords, so accounts made before the minimum still work. */
 const password = text(200).min(1);
+const newPassword = text(200).min(8);
 const loginSchema = z.object({ login: text(320), password });
 
-export async function login(pool: pg.Pool, body: unknown) {
+export async function login(pool: pg.Pool, limit: LoginLimit, ip: string, body: unknown) {
   const input = parse(loginSchema, body);
+  const attempt = limit.take(ip, input.login);
   const { rows } = await pool.query(
     `SELECT ${USER}, u.password_hash FROM users u WHERE lower(u.username) = lower($1) OR lower(u.email) = lower($1)`,
     [input.login]);
   const stored: string | null = rows[0]?.password_hash ?? null;
   const matches = await verifyPassword(input.password, stored ?? await noAccountHash);
   if (!stored || !matches) throw new AppError('unauthorized', 'Wrong username, email or password.');
+  attempt.succeeded();
   return { token: await createSession(pool, rows[0].id), user: toUser(rows[0]) };
 }
 
@@ -98,17 +103,20 @@ export async function invite(pool: pg.Pool, actorId: string, body: unknown) {
   });
 }
 
-const acceptSchema = z.object({ token: text(200), password });
+const acceptSchema = z.object({ token: text(200), password: newPassword });
 
 export async function acceptInvite(pool: pg.Pool, body: unknown) {
   const input = parse(acceptSchema, body);
   const passwordHash = await hashPassword(input.password);
   return transaction(pool, async (db) => {
+    await db.query('SELECT id FROM boards FOR UPDATE');
     const used = (await db.query(
       'UPDATE invites SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING user_id',
       [hashToken(input.token)])).rows[0];
     if (!used) throw new AppError('unauthorized', 'This invite is not valid. Ask the Coordinator for a new one.');
-    await db.query('UPDATE users SET password_hash = $2 WHERE id = $1', [used.user_id, passwordHash]);
+    const claimed = await db.query(
+      'UPDATE users SET password_hash = $2 WHERE id = $1 AND password_hash IS NULL', [used.user_id, passwordHash]);
+    if (!claimed.rowCount) throw new AppError('unauthorized', 'This invite is not valid. Ask the Coordinator for a new one.');
     return { token: await createSession(db, used.user_id), user: await userById(db, used.user_id) };
   });
 }
@@ -145,5 +153,5 @@ export async function ensureCoordinator(pool: pg.Pool, first?: { username: strin
   }
   parse(inviteSchema.pick({ username: true }), first);
   await pool.query(`INSERT INTO users (username, role, password_hash) VALUES ($1, 'coordinator', $2)`,
-    [first.username, await hashPassword(parse(password, first.password))]);
+    [first.username, await hashPassword(parse(z.object({ password: newPassword }), first).password)]);
 }

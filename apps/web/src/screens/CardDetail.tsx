@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, messageOf } from '../lib/api.ts';
 import { changesOf, fieldsOf, same, type Draft } from '../lib/drafts.ts';
 import { describeEvent } from '../lib/history.ts';
+import { confirmRemoval, removalRequest, type Removal } from '../lib/removal.ts';
 import { canComment, canDelete, canEdit, canWrite, isDelivered } from '../lib/permissions.ts';
 import type { Card, CardDetails, CardFields } from '../lib/types.ts';
 import { useWorkspace } from '../workspace.tsx';
@@ -127,7 +128,9 @@ function Editor({ card, draft, onClose }: { card: Card; draft: Draft | undefined
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState<{ message: string; retry(): void } | null>(null);
-  const [asking, setAsking] = useState<'archive' | 'delete' | null>(null);
+  const [asking, setAsking] = useState<Removal | null>(null);
+  const shown = useRef(card);
+  shown.current = card;
   const [discarded, setDiscarded] = useState<Draft | null>(null);
   const values = draft?.values ?? fieldsOf(card);
   const dirty = !!draft && Object.keys(changesOf(draft)).length > 0;
@@ -140,7 +143,8 @@ function Editor({ card, draft, onClose }: { card: Card; draft: Draft | undefined
   }
 
   async function save() {
-    const sent = drafts.get(card.id)!;
+    const sent = drafts.get(card.id);
+    if (!sent) return;
     setSaving(true);
     setFailure(null);
     try {
@@ -153,30 +157,26 @@ function Editor({ card, draft, onClose }: { card: Card; draft: Draft | undefined
     } catch (error) {
       if (error instanceof ApiError && error.current) applyReply(error.current);
       if (error instanceof ApiError && error.code === 'conflict') {
-        drafts.put({ ...drafts.get(card.id)!, state: 'conflict', offline: false });
-        w.review(card.id);
+        if (drafts.markConflict(card.id)) w.review(card.id);
       } else setFailure({ message: `Could not save. ${messageOf(error)}`, retry: () => void save() });
     } finally {
       setSaving(false);
     }
   }
 
-  async function remove(kind: 'archive' | 'delete') {
+  const ask = (kind: Removal['kind']) => setAsking(confirmRemoval(kind, shown.current));
+
+  async function remove(removal: Removal) {
     setAsking(null);
     setFailure(null);
     try {
-      if (kind === 'archive') {
-        const result = await api<{ card: Card }>('POST', `/api/cards/${card.id}/archive`, { version: card.version });
-        onClose();
-        applyReply(result.card);
-      } else {
-        await api('DELETE', `/api/cards/${card.id}`, { version: card.version });
-        drafts.remove(card.id);
-        onClose();
-      }
+      const result = await api<{ card: Card } | undefined>(...removalRequest(removal, card.id));
+      if (removal.kind === 'delete') drafts.remove(card.id);
+      onClose();
+      if (removal.kind === 'archive') applyReply(result!.card);
     } catch (error) {
       if (error instanceof ApiError && error.current) applyReply(error.current);
-      setFailure({ message: messageOf(error), retry: () => setAsking(kind) });
+      setFailure({ message: messageOf(error), retry: () => ask(removal.kind) });
     }
   }
 
@@ -208,18 +208,18 @@ function Editor({ card, draft, onClose }: { card: Card; draft: Draft | undefined
         <button type="button" disabled={!dirty || saving} onClick={() => { setDiscarded(draft!); drafts.remove(card.id); }}>Discard changes</button>
         {saved && !dirty && <span className="note tone-success" role="status"><Icon name="check" /><span>Saved</span></span>}
         <span className="grow" />
-        <button type="button" disabled={!online} onClick={() => setAsking('archive')}>Archive card</button>
+        <button type="button" disabled={!online} onClick={() => ask('archive')}>Archive card</button>
         {canDelete(me.role) && (
-          <button type="button" className="danger" disabled={!online} onClick={() => setAsking('delete')}><Icon name="trash" />Delete card</button>
+          <button type="button" className="danger" disabled={!online} onClick={() => ask('delete')}><Icon name="trash" />Delete card</button>
         )}
       </div>
       {!online && <p className="caption muted">Connect to save, comment, move, archive or delete.</p>}
       {asking && (
         <Confirm
-          title={asking === 'archive' ? 'Archive card' : 'Delete card'}
-          message={asking === 'archive' ? 'The Coordinator can restore it to Gata de vânzare.' : 'Delete this card? This cannot be undone.'}
-          action={asking === 'archive' ? 'Archive card' : 'Delete card'}
-          danger={asking === 'delete'}
+          title={asking.kind === 'archive' ? 'Archive card' : 'Delete card'}
+          message={asking.kind === 'archive' ? 'The Coordinator can restore it to Gata de vânzare.' : 'Delete this card? This cannot be undone.'}
+          action={asking.kind === 'archive' ? 'Archive card' : 'Delete card'}
+          danger={asking.kind === 'delete'}
           disabled={!online}
           onCancel={() => setAsking(null)}
           onConfirm={() => void remove(asking)}

@@ -10,7 +10,8 @@
 
 ## Index
 - C-001 · HTTP and WebSocket protocol between the web client and the API · provided · _superseded-by C-002_
-- C-002 · HTTP and WebSocket protocol between the web client and the API · provided
+- C-002 · HTTP and WebSocket protocol between the web client and the API · provided · _superseded-by C-003_
+- C-003 · HTTP and WebSocket protocol between the web client and the API · provided
 
 ---
 
@@ -82,10 +83,9 @@ Coordinator only: `column.*`, `card.restore`, `card.delete`, moving into the del
 6. Close codes: 4400 bad hello, 4401 no valid session (also on logout or expiry), 4408 heartbeat timeout.
 
 ### C-002 · HTTP and WebSocket protocol between the web client and the API
-- **Status:** approved
+- **Status:** superseded-by C-003
 - **Interface:** below. Consumer: `apps/web`.
 - **Evidence:** `apps/api/src/http.ts`, `apps/api/src/ws.ts`, `apps/api/test/`; supersedes C-001 for Q-013; approved by the user 2026-12-01.
-- **Confirmed:** 2026-12-01
 
 **Common.** JSON. HTTP auth is `Authorization: Bearer <token>`. Roles are `coordinator`, `member`, `guest`, read from the database on every request. Errors are `{error:{code,message,current?}}`; `current` is the server card.
 
@@ -111,6 +111,73 @@ Coordinator only: `column.*`, `card.restore`, `card.delete`, moving into the del
 | `GET /api/me` | → `{user}` | signed in |
 | `POST /api/invites` | `{username,email?,role}` → 201 `{user,inviteToken,invitePath,expiresAt}`; repeating it for a user with no password yet replaces the invite | Coordinator |
 | `POST /api/invites/accept` | `{token,password}` → `{token,user}` | holder of the invite |
+| `PATCH /api/users/:id/role` | `{role}` → `{user}`; the last Coordinator keeps the role | Coordinator |
+| `GET /api/users` | → `{users}`; `email` is sent only to the Coordinator | signed in |
+| `GET /api/board` | → `{board:{id,name,lastSeq},columns,cards}`, one consistent snapshot, no archived cards | signed in |
+| `GET /api/cards/archived` | → `{cards}` | signed in |
+| `GET /api/cards/:id` | → `{card,comments,history}` | signed in |
+| `GET /api/notifications` | → `{notifications,unreadCount}`, own only | signed in |
+
+**Changes.** The same action over HTTP (success 200, `{result}` unwrapped as the body) or WebSocket (`type` = action name). Guests are refused every one. `:id` in a route supplies `cardId`, `columnId` or `notificationId`.
+
+| Action | HTTP route | Fields → result |
+|---|---|---|
+| `card.create` | `POST /api/cards` | `{columnId,title,description?,assigneeId?,dueDate?,labels?}` → `{card}`; not in the delivered column |
+| `card.update` | `PATCH /api/cards/:id` | `{cardId,version,changes}` → `{card}` |
+| `card.move` | `POST /api/cards/:id/move` | `{cardId,version,toColumnId,afterCardId}` → `{card}`; `afterCardId` null = top |
+| `card.archive` | `POST /api/cards/:id/archive` | `{cardId,version}` → `{card}` |
+| `card.restore` | `POST /api/cards/:id/restore` | `{cardId,version}` → `{card}`, in the ready column |
+| `card.delete` | `DELETE /api/cards/:id` | `{cardId,version}` → `{cardId}` |
+| `comment.add` | `POST /api/cards/:id/comments` | `{cardId,body}` → `{comment}`; does not change `version` |
+| `column.create` | `POST /api/columns` | `{name}` → `{column}` |
+| `column.rename` | `PATCH /api/columns/:id` | `{columnId,name}` → `{column}` |
+| `column.move` | `POST /api/columns/:id/move` | `{columnId,afterColumnId}` → `{column}` |
+| `notification.read` | `POST /api/notifications/:id/read` | `{notificationId}` → `{}` |
+| `notification.readAll` | `POST /api/notifications/read-all` | `{}` → `{}` |
+
+Coordinator only: `column.*`, `card.restore`, `card.delete`, moving into the delivered column, and `card.update`, `card.move`, `card.archive` on a delivered card. The Coordinator may move a delivered card to an active column, which clears `deliveredAt`; a Member gets `forbidden`, and a stale `version` is still `move_rejected`. The client asks for confirmation first; the protocol has no field for it.
+
+**Events.** `card.created|updated|moved|archived|restored` with `data.card` (`updated` adds `data.changes` as `{field:{from,to}}`; `moved` adds `data.fromColumnId`); `card.deleted` with `data.title`; `comment.added` with `data.comment`; `column.created|renamed|moved` with `data.column`.
+
+**WebSocket** at `/ws`, text JSON.
+1. First client message: `{type:"hello",token,lastSeq?}`.
+2. Server: `{type:"ready",user,lastSeq}`; then, if `lastSeq` was sent, each later `{type:"event",event}`; then `{type:"replay.done"}`. Live events follow. Each socket gets events once, in `seq` order, without gaps. A `lastSeq` above the server's is `invalid` and closes the socket.
+3. Change: `{type:<action>,requestId,...fields}` → `{type:"ok",requestId,result}` or `{type:"error",requestId,error}`. A reply and its event can arrive in either order.
+4. Presence: client sends `{type:"heartbeat"}` every 10 s (reply `heartbeat.ack`) and `{type:"presence.view",cardId|null}`; every role may. Server sends `{type:"presence",users:[{id,username,role,cardIds}]}` on change. A socket silent for 25 s is closed.
+5. The recipient gets `{type:"notification",notification}`, where `notification` = `{id,type,cardId,createdAt,readAt}` and `type` is `mention`, `reserved` or `due_soon`.
+6. Close codes: 4400 bad hello, 4401 no valid session (also on logout or expiry), 4408 heartbeat timeout.
+
+### C-003 · HTTP and WebSocket protocol between the web client and the API
+- **Status:** approved
+- **Interface:** below. Consumer: `apps/web`.
+- **Evidence:** `apps/api/src/http.ts`, `apps/api/src/ws.ts`, `apps/api/test/`; `apps/api/src/login-limit.ts`; supersedes C-002 for Q-016; approved by the user 2026-12-01.
+- **Confirmed:** 2026-12-01
+
+**Common.** JSON. HTTP auth is `Authorization: Bearer <token>`. Roles are `coordinator`, `member`, `guest`, read from the database on every request. Errors are `{error:{code,message,current?}}`; `current` is the server card.
+
+| Code | HTTP | Meaning |
+|---|---|---|
+| `invalid` | 400 | bad input or message |
+| `unauthorized` | 401 | missing, bad or expired session or invite, or wrong login |
+| `forbidden` | 403 | the role may not do this |
+| `not_found` | 404 | no such item |
+| `conflict` | 409 | stale `version` (edit, archive, restore, delete); has `current` |
+| `move_rejected` | 409 | stale `version` on a move, or the `afterCardId` card left the column; has `current` |
+| `card_archived` | 409 | edit, move, comment or archive on an archived card; has `current` |
+| `rate_limited` | 429 | sign-in refused after too many failures |
+| `internal` | 500 | unexpected server error |
+
+**Shapes.** `user` = `{id,username,email,role}`. `card` = `{id,columnId,title,description,assigneeId,dueDate,labels,position,version,archivedAt,deliveredAt}`; `dueDate` is `YYYY-MM-DD` or null; `position` is a fractional key, ordered bytewise. `column` = `{id,name,kind,position}`; `kind` is `ready`, `reserved`, `delivered` or null. `comment` = `{id,cardId,author:{id,username},body,mentions,createdAt}`; `mentions` is a list of user ids. `event` = `{seq,type,cardId,actor,at,data}`; `actor` is `{id,username}` or null (system).
+
+**HTTP only.**
+| Route | Body → result | Who |
+|---|---|---|
+| `GET /health` | → `{ok:true}` | anyone |
+| `POST /api/auth/login` | `{login,password}` → `{token,user}`; `login` is username or email. After 5 failures in 15 minutes for one IP and `login` (any case), every attempt is `rate_limited` until 15 minutes after the first; success clears the count. The IP is `X-Real-IP` from the web proxy, else the socket address | anyone |
+| `POST /api/auth/logout` | → 204 | signed in |
+| `GET /api/me` | → `{user}` | signed in |
+| `POST /api/invites` | `{username,email?,role}` → 201 `{user,inviteToken,invitePath,expiresAt}`; repeating it for a user with no password yet replaces the invite | Coordinator |
+| `POST /api/invites/accept` | `{token,password}` → `{token,user}`; `password` has 8 to 200 characters | holder of the invite |
 | `PATCH /api/users/:id/role` | `{role}` → `{user}`; the last Coordinator keeps the role | Coordinator |
 | `GET /api/users` | → `{users}`; `email` is sent only to the Coordinator | signed in |
 | `GET /api/board` | → `{board:{id,name,lastSeq},columns,cards}`, one consistent snapshot, no archived cards | signed in |

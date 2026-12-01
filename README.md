@@ -22,7 +22,7 @@ Node.js (v26) + TypeScript, PostgreSQL, React + Vite, WebSocket. Local backing s
 cp .env.example .env    # fill in every value
 docker compose up -d --build --wait
 ```
-Web: http://localhost:8081 (proxies `/api` and `/ws`). API: http://localhost:3000. The protocol is in [CONTRACTS.md](docs/agents/CONTRACTS.md) (C-002).
+Web: http://localhost:8081 (proxies `/api` and `/ws`). API: http://localhost:3000. The protocol is in [CONTRACTS.md](docs/agents/CONTRACTS.md) (C-003).
 
 Sign in on the web app as the first Coordinator. To add a user, open Admin, create an invite and give the link to the user; they set a password through it.
 

@@ -4,6 +4,7 @@ import { findAction } from './actions.ts';
 import * as auth from './auth.ts';
 import { getArchived, getBoard, getCard } from './cards.ts';
 import { AppError, toAppError } from './errors.ts';
+import type { LoginLimit } from './login-limit.ts';
 import { listNotifications } from './notifications.ts';
 import type { User } from './permissions.ts';
 import { id } from './validate.ts';
@@ -32,13 +33,18 @@ async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> 
   return body as Record<string, unknown>;
 }
 
+/** The web proxy sets X-Real-IP. The API must be reachable only through it or from localhost. */
+function clientIp(req: IncomingMessage): string {
+  return String(req.headers['x-real-ip'] ?? req.socket.remoteAddress ?? '');
+}
+
 type Request = { user: User; tokenHash: string; body: Record<string, unknown>; param: string };
 type Reply = { status?: number; body?: unknown };
 type Route = [method: string, path: RegExp, run: (request: Request) => Promise<Reply>];
 
 const path = (pattern: string) => new RegExp(`^${pattern.replace(':id', '([^/]+)')}$`);
 
-export function createHandler(pool: pg.Pool, hub: () => Hub) {
+export function createHandler(pool: pg.Pool, hub: () => Hub, loginLimit: LoginLimit) {
   /** A route for a shared action; `key` names the field the :id in the path fills. */
   const change = (method: string, pattern: string, type: string, key?: string): Route =>
     [method, path(pattern), async ({ user, body, param }) => {
@@ -88,7 +94,7 @@ export function createHandler(pool: pg.Pool, hub: () => Hub) {
       await pool.query('SELECT 1');
       return { body: { ok: true } };
     }
-    if (method === 'POST' && pathname === '/api/auth/login') return { body: await auth.login(pool, await readBody(req)) };
+    if (method === 'POST' && pathname === '/api/auth/login') return { body: await auth.login(pool, loginLimit, clientIp(req), await readBody(req)) };
     if (method === 'POST' && pathname === '/api/invites/accept') return { body: await auth.acceptInvite(pool, await readBody(req)) };
 
     const token = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1];

@@ -5,6 +5,7 @@ import { ensureCoordinator } from './auth.ts';
 import { migrate } from './db.ts';
 import { createHandler } from './http.ts';
 import { JOB_INTERVAL_MS, runJobs } from './jobs.ts';
+import { createLoginLimit } from './login-limit.ts';
 import { createHub, type Hub } from './ws.ts';
 
 const PRESENCE_TIMEOUT_MS = 25_000;
@@ -15,6 +16,8 @@ export type AppOptions = {
   coordinator?: { username: string; password: string };
   /** shortened by tests */
   presenceTimeoutMs?: number;
+  /** sign-in limit clock, replaced by tests */
+  now?: () => number;
 };
 export type App = { port: number; pool: pg.Pool; runJobs(now: Date): Promise<void>; close(): Promise<void> };
 
@@ -30,7 +33,7 @@ export async function createApp(options: AppOptions): Promise<App> {
   }
 
   let hub: Hub;
-  const server = createServer(createHandler(pool, () => hub));
+  const server = createServer(createHandler(pool, () => hub, createLoginLimit(options.now)));
   hub = createHub(server, pool, options.presenceTimeoutMs ?? PRESENCE_TIMEOUT_MS);
 
   const jobs = async (now: Date) => hub.publish(await runJobs(pool, now));

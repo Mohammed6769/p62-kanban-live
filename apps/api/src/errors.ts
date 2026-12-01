@@ -1,6 +1,6 @@
 const STATUS = {
   invalid: 400, unauthorized: 401, forbidden: 403, not_found: 404,
-  conflict: 409, move_rejected: 409, card_archived: 409, internal: 500,
+  conflict: 409, move_rejected: 409, card_archived: 409, rate_limited: 429, internal: 500,
 } as const;
 
 export class AppError extends Error {

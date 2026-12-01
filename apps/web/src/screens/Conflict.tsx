@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, messageOf } from '../lib/api.ts';
-import { differingFields, lastChange, resolve } from '../lib/conflict.ts';
+import { changedSides, differingFields, lastChange, resolve } from '../lib/conflict.ts';
 import { FIELDS, type Choice, type Choices, type Draft, type Field } from '../lib/drafts.ts';
 import { FIELD_NAMES, formatValue } from '../lib/history.ts';
 import { canEdit } from '../lib/permissions.ts';
@@ -101,18 +101,19 @@ export function Conflict({ draft, onDone }: { draft: Draft; onDone(): void }) {
       {card && fields.map((field) => {
         const change = lastChange(server!.history, field);
         const choice = choices[field];
+        const changed = changedSides(draft.base, draft.values, card, field);
         return (
           <fieldset key={field}>
             <legend>{FIELD_NAMES[field]}</legend>
             <div className="stack">
               <div className="conflict-values">
                 <div className="conflict-value">
-                  <p className="caption muted">Your draft · Changed</p>
+                  <p className="caption muted">Your draft{changed.draft ? ' · Changed' : ''}</p>
                   <p className="pre">{formatValue(field, draft.values[field], users)}</p>
                 </div>
                 <div className="conflict-value">
                   <p className="caption muted">
-                    Server version{change ? ` · ${change.actor?.username ?? 'System'}, ${formatTime(change.at)}` : ''}
+                    Server version{changed.server ? ' · Changed' : ''}{change ? ` · ${change.actor?.username ?? 'System'}, ${formatTime(change.at)}` : ''}
                   </p>
                   <p className="pre">{formatValue(field, card[field], users)}</p>
                 </div>

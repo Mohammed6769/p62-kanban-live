@@ -27,10 +27,10 @@ export async function startApp(options: Partial<AppOptions> = {}) {
   const base = `http://127.0.0.1:${app.port}`;
   const sockets: Client[] = [];
 
-  async function api(method: string, path: string, token?: string, body?: unknown) {
+  async function api(method: string, path: string, token?: string, body?: unknown, headers?: Record<string, string>) {
     const res = await fetch(base + path, {
       method,
-      headers: { ...(token && { authorization: `Bearer ${token}` }), 'content-type': 'application/json' },
+      headers: { ...(token && { authorization: `Bearer ${token}` }), 'content-type': 'application/json', ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const text = await res.text();
