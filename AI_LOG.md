@@ -33,4 +33,4 @@
 - **Test setup corrections (no assertion changed):** one unit test sent the "lastSeq ahead" error after the replay instead of after `hello`; one browser locator also matched a select option; the drag helper now scrolls the card into view; the screenshot spec was renamed to run first.
 - **AI choices to confirm:** UI wording not given by the mocks; "Discard changes" offers Undo; a confirmation before discarding a read-only draft; "Back online" hides after 5 s; reconnect waits grow from 0.5 s to 10 s.
 - **Open:** Q-010 (host), Q-016 (password rules, sign-in rate limiting).
-- **Human review:** pending
+- **Human review:** approved
