@@ -8,6 +8,8 @@
 ## Index
 - PATTERN-001 · One write path for every board change · candidate
 - PATTERN-002 · Integration tests on a throwaway database · candidate
+- PATTERN-003 · Web rules live in framework-free modules · candidate
+- PATTERN-004 · Browser tests on a throwaway Compose stack · candidate
 
 ---
 
@@ -23,3 +25,12 @@
 - **Example:** `apps/api/test/helpers.ts`
 - **Confirmed:** 2026-12-01
 
+## PATTERN-003 · Web rules live in framework-free modules
+- **Status:** candidate
+- **How:** Put rules (permissions, event application, drafts, sync, filters, ordering, reconnect) in `apps/web/src/lib` with no React import, and test them with `node:test`. Screens call them.
+- **Example:** `apps/web/src/lib/sync.ts`, `apps/web/test/drafts.test.ts`
+
+## PATTERN-004 · Browser tests on a throwaway Compose stack
+- **Status:** candidate
+- **How:** Run Playwright through `docker-compose.e2e.yml`: no published ports, database in memory. Each test creates its own users and cards through the API and finds elements by role and name.
+- **Example:** `docker-compose.e2e.yml`, `apps/web/e2e/helpers.ts`

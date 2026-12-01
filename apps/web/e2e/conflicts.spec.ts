@@ -135,6 +135,12 @@ test('a draft on a card that became delivered stays readable and cannot be saved
   await expect(box).toContainText('Only the Coordinator can edit delivered cards.');
   await expect(box).toContainText('keep me');
   await expect(box.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
+  await box.getByRole('button', { name: 'Discard draft' }).click();
+  await confirmDialog(page).getByRole('button', { name: 'Cancel' }).click();
+  await expect(box).toContainText('keep me');
+  await box.getByRole('button', { name: 'Discard draft' }).click();
+  await confirmDialog(page).getByRole('button', { name: 'Discard draft' }).click();
+  await expect(box).not.toContainText('keep me');
 });
 
 test('reconnect replays missed events from the last sequence number, without a reload', async ({ openAs }) => {

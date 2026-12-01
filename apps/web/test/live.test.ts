@@ -81,7 +81,7 @@ test('the open card is sent again after a reconnect', (t) => {
 test('an ended session stops; a sequence number ahead of the server reloads the board', (t) => {
   const { live, log, last } = setup();
   t.after(() => { live.stop(); mock.timers.reset(); });
-  greet(last());
+  last().onopen!();
   last().server({ type: 'error', error: { code: 'invalid', message: 'lastSeq is ahead' } });
   assert.ok(log.includes('reload'));
   last().onclose!({ code: 4401 });

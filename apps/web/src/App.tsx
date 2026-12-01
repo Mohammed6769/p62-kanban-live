@@ -1,0 +1,89 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ApiError, createApi, messageOf } from './lib/api.ts';
+import { navigate, usePath } from './lib/route.ts';
+import type { User } from './lib/types.ts';
+import { ErrorBlock } from './components/ui.tsx';
+import { AcceptInvite, SignIn } from './screens/SignIn.tsx';
+import { Board } from './screens/Board.tsx';
+import { Archived } from './screens/Archived.tsx';
+import { Admin } from './screens/Admin.tsx';
+import { CardDetail } from './screens/CardDetail.tsx';
+import { WorkspaceProvider } from './workspace.tsx';
+
+const TOKEN = 'p62.token';
+type Session = { token: string; user: User };
+
+export function App() {
+  const path = usePath();
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN));
+  const [session, setSession] = useState<Session | null>(null);
+  const [notice, setNotice] = useState('');
+  const [failure, setFailure] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
+
+  const forget = useCallback((message: string) => {
+    localStorage.removeItem(TOKEN);
+    tokenRef.current = null;
+    setToken(null);
+    setSession(null);
+    setNotice(message);
+  }, []);
+  const ended = useCallback(() => forget('Sign in again.'), [forget]);
+  const api = useMemo(() => createApi(() => tokenRef.current, ended), [ended]);
+
+  const signedIn = useCallback((next: Session) => {
+    localStorage.setItem(TOKEN, next.token);
+    tokenRef.current = next.token;
+    setToken(next.token);
+    setSession(next);
+    setNotice('');
+    navigate('/');
+  }, []);
+
+  const signOut = useCallback(() => {
+    const leaving = tokenRef.current;
+    forget('');
+    navigate('/sign-in');
+    if (leaving) void createApi(() => leaving, () => {})('POST', '/api/auth/logout').catch(() => {});
+  }, [forget]);
+
+  useEffect(() => {
+    if (!token || session) return;
+    setFailure('');
+    api<{ user: User }>('GET', '/api/me')
+      .then(({ user }) => setSession({ token, user }))
+      .catch((error) => { if (!(error instanceof ApiError && error.status === 401)) setFailure(messageOf(error)); });
+  }, [api, token, session, attempt]);
+
+  const invite = /^\/invite\/([^/]+)$/.exec(path)?.[1];
+  if (invite) return <AcceptInvite api={api} token={invite} onSignedIn={signedIn} />;
+  if (!token) return <SignIn api={api} notice={notice} onSignedIn={signedIn} />;
+  if (!session) {
+    return (
+      <main className="page">
+        {failure
+          ? <ErrorBlock message="Could not load the Board." detail={failure} onRetry={() => setAttempt((n) => n + 1)} />
+          : <div className="skeleton" role="status" aria-label="Loading" />}
+      </main>
+    );
+  }
+  return (
+    <WorkspaceProvider key={session.token} api={api} token={session.token} user={session.user} onSessionEnded={ended} signOut={signOut}>
+      <Screen path={path} />
+    </WorkspaceProvider>
+  );
+}
+
+function Screen({ path }: { path: string }) {
+  if (path === '/admin') return <Admin />;
+  const archived = /^\/archived(?:\/([^/]+))?$/.exec(path);
+  const cardId = archived ? archived[1] : /^\/cards\/([^/]+)$/.exec(path)?.[1];
+  return (
+    <>
+      {archived ? <Archived /> : <Board />}
+      {cardId && <CardDetail key={cardId} cardId={cardId} onClose={() => navigate(archived ? '/archived' : '/')} />}
+    </>
+  );
+}

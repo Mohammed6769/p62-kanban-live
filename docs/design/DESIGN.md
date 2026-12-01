@@ -98,7 +98,7 @@ them; a ticket with UI has a design subtask instead (team addon).
 ## Source
 - Design board: none yet (published from `mocks/`, never pulled)
 - Figma: none (regenerated on request)
-- Token source in code: not created yet (planned in `apps/web/src/styles/tokens.css`)
+- Token source in code: `apps/web/src/styles/tokens.css` (mirrors the tables below)
 - DS-001 to DS-007: Markdown wireframes in `mocks/<DS-id>.md` (user request, 2026-12-01), not HTML; shared states in `mocks/README.md`
 
 ## Tokens

@@ -2,7 +2,7 @@
 
 Live collaborative Kanban board with presence and conflict handling, for a truck trading & fleet sales company that tracked trucks in Excel + WhatsApp.
 
-**Status:** the backend, database and Docker setup are built. The web app is a placeholder.
+**Status:** the backend, database, web app and Docker setup are built. Not deployed yet (Q-010).
 
 ## Scope
 - One workflow of five columns; card fields, labels and roles are described in [BOARD.md](BOARD.md). Source notes: [INTERVIEW.md](INTERVIEW.md).
@@ -24,7 +24,7 @@ docker compose up -d --build --wait
 ```
 Web: http://localhost:8081 (proxies `/api` and `/ws`). API: http://localhost:3000. The protocol is in [CONTRACTS.md](docs/agents/CONTRACTS.md) (C-002).
 
-Sign in with `POST /api/auth/login`. To add a user, the Coordinator calls `POST /api/invites` with `{username, role}`; the new user sends the returned token and a password to `POST /api/invites/accept`. The link in `invitePath` has no screen yet.
+Sign in on the web app as the first Coordinator. To add a user, open Admin, create an invite and give the link to the user; they set a password through it.
 
 ## Variables
 Set in `.env` (never committed). Docker Compose builds the API's `DATABASE_URL` from them.
@@ -37,10 +37,13 @@ Set in `.env` (never committed). Docker Compose builds the API's `DATABASE_URL` 
 Outside Compose the API also reads `DATABASE_URL` and `PORT`; tests read `TEST_DATABASE_URL`.
 
 ## Environments
-Development: local Docker Compose. Live: a Linux VPS, Render or Railway (not chosen yet, Q-010). Screenshots: headless Playwright (not scaffolded yet).
+Development: local Docker Compose. Live: a Linux VPS, Render or Railway (not chosen yet, Q-010). Screenshots: headless Playwright, written to `docs/design/screens/` by the browser tests.
 
 ## Checks
 ```bash
 docker compose run --rm --build test       # type check and API tests (includes a real 30 s offline test)
+docker compose run --rm --build web-test   # type check and web unit tests
+docker compose -f docker-compose.e2e.yml run --rm --build e2e   # browser tests and screenshots
+docker compose -f docker-compose.e2e.yml down
 python3 docs/agents/tools/ledger-lint.py   # knowledge ledger
 ```

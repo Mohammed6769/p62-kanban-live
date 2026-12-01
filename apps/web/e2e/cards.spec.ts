@@ -25,7 +25,7 @@ test('create, edit, comment with a mention, history, archive, restore and delete
   const comment = box.getByLabel('Write a comment, @ to mention');
   await comment.pressSequentially(`@${member.username.slice(0, -1)}`);
   await expect(box.getByRole('option', { name: guest.username })).toHaveCount(0);
-  await box.getByRole('option', { name: member.username }).click();
+  await box.getByRole('listbox').getByRole('option', { name: member.username }).click();
   await comment.pressSequentially('please check');
   await box.getByRole('button', { name: 'Add comment' }).click();
   await expect(box.getByRole('region', { name: 'Comments' })).toContainText('please check');

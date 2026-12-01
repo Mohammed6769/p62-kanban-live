@@ -24,7 +24,7 @@ PostgreSQL stores boards, columns, fractional card order, comments, notification
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
-| Frontend SPA | `apps/web` | Placeholder page; nginx serves it and proxies `/api` and `/ws` | Backend |
+| Frontend SPA | `apps/web` | Screens DS-001 to DS-007. `src/lib` holds the logic without React; `src/workspace.tsx` holds board state, the live connection and drafts. nginx serves it and proxies `/api` and `/ws` | Backend |
 | Backend API + WS | `apps/api` | Auth, roles, REST, WebSocket sync, presence, conflict checks, scheduled jobs | PostgreSQL |
 | Database | `docker-compose.yml`, `apps/api/migrations` | Persistence, migrations (run at API start), one board with five columns | Backend |
 
@@ -33,6 +33,8 @@ PostgreSQL stores boards, columns, fractional card order, comments, notification
 2. Every change, from HTTP or WebSocket, goes through `actions.ts` and `write.ts`: one transaction locks the board row, reads the user's role, checks the card version, writes, and appends to `event_log` with the next `seq`.
 3. After the commit each socket sends the logged events after its own cursor. Replay and live delivery are the same code (`ws.ts`).
 4. Every 5 minutes and at start, `jobs.ts` archives cards delivered 30 days ago and sends due-soon notifications.
+5. The web client sends changes over HTTP and receives events, presence and notifications over WebSocket. It applies each event once by `seq`, and never replaces a card with an older version.
+6. Unsaved card edits are kept in `localStorage` per user. On reconnect, only drafts edited offline are sent, and only if the card version is unchanged.
 
 ## State and storage
 | What | Where | Owner | Notes |
@@ -40,6 +42,7 @@ PostgreSQL stores boards, columns, fractional card order, comments, notification
 | Boards, columns, cards, comments, users | PostgreSQL | Backend | Fractional position keys use `COLLATE "C"` |
 | Card history and replay | `event_log` | Backend | Append-only by trigger; kept after a card is deleted |
 | Sessions, invites | PostgreSQL | Backend | Only token hashes; passwords are scrypt hashes |
+| Session token and card drafts | Browser `localStorage` | Frontend | Drafts are per user; the token is readable by any script on the page |
 | Presence | Memory | Backend | Assumes **one** API instance, as does live event delivery |
 
 ## Configuration

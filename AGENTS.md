@@ -91,14 +91,17 @@ cp .env.example .env                          # then fill in every value
 docker compose up -d --build --wait           # db, api :3000, web :8081
 npm run typecheck && npm run build
 docker compose run --rm --build test          # type check + API tests against PostgreSQL
+docker compose run --rm --build web-test      # type check + web unit tests
+# browser tests on a throwaway stack; also rewrites docs/design/screens/ (light + dark, 1440px + 360px)
+docker compose -f docker-compose.e2e.yml run --rm --build e2e
+docker compose -f docker-compose.e2e.yml down
 # on the host: TEST_DATABASE_URL=<PostgreSQL URL allowed to create databases> npm test
 # lint: none configured
-# screenshot: not run (see Q-004)
 ```
 
 ## 3. Layout
 - `apps/api` — Node.js API (REST + WebSocket), SQL migrations, tests
-- `apps/web` — React/Vite app (placeholder only)
+- `apps/web` — React/Vite app: `src/lib` (logic), `src/screens`, `src/components`, unit tests in `test/`, Playwright in `e2e/`
 - `docs/agents/` — knowledge ledger, architecture, and `ledger-lint.py`
 - `docs/design/` — UI tokens, guardrails, screen registry (`DS-`), mocks, and screenshots
 - `.claude/` — `/plan` and `/build` skills and planner/builder agents

@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { api, apiMove, CHECK, PREP, READY, SOLD, cardIn, column, confirmDialog, expect, getCard, makeCard, makeUser, signedInContext, test, unique } from './helpers.ts';
 
 async function drag(page: Page, title: string, target: string, y = 0.9) {
+  await cardIn(page, title).scrollIntoViewIfNeeded();
   const from = (await cardIn(page, title).boundingBox())!;
   const to = (await column(page, target).boundingBox())!;
   await page.mouse.move(from.x + 20, from.y + 8);

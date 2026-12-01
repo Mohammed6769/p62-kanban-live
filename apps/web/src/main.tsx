@@ -1,3 +1,6 @@
 import { createRoot } from 'react-dom/client';
+import { App } from './App.tsx';
+import './styles/tokens.css';
+import './styles/app.css';
 
-createRoot(document.getElementById('root')!).render(<p>P62 Board: the user interface is not built yet.</p>);
+createRoot(document.getElementById('root')!).render(<App />);
