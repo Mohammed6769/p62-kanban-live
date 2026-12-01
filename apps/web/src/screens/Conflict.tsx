@@ -109,13 +109,13 @@ export function Conflict({ draft, onDone }: { draft: Draft; onDone(): void }) {
               <div className="conflict-values">
                 <div className="conflict-value">
                   <p className="caption muted">Your draft{changed.draft ? ' · Changed' : ''}</p>
-                  <p className="pre">{formatValue(field, draft.values[field], users)}</p>
+                  <p className="pre">{formatValue(field, draft.values[field], users, board?.labels)}</p>
                 </div>
                 <div className="conflict-value">
                   <p className="caption muted">
                     Server version{changed.server ? ' · Changed' : ''}{change ? ` · ${change.actor?.username ?? 'System'}, ${formatTime(change.at)}` : ''}
                   </p>
-                  <p className="pre">{formatValue(field, card[field], users)}</p>
+                  <p className="pre">{formatValue(field, card[field], users, board?.labels)}</p>
                 </div>
               </div>
               {!locked && (
@@ -169,10 +169,11 @@ export function Conflict({ draft, onDone }: { draft: Draft; onDone(): void }) {
 }
 
 function Value({ field, values, users }: { field: Field; values: CardFields; users: User[] }) {
+  const labels = useWorkspace().board?.labels;
   return (
     <div>
       <p className="caption muted">{FIELD_NAMES[field]}</p>
-      <p className="pre">{formatValue(field, values[field], users)}</p>
+      <p className="pre">{formatValue(field, values[field], users, labels)}</p>
     </div>
   );
 }
@@ -189,7 +190,7 @@ function Merged({ field, value, users, onChange }: {
     return (
       <select aria-label={label} value={(value as string | null) ?? ''} onChange={(e) => onChange(e.target.value || null)}>
         <option value="">Unassigned</option>
-        {users.filter((u) => u.role !== 'guest').map((u) => <option key={u.id} value={u.id}>{u.username}</option>)}
+        {users.filter((u) => u.role !== 'guest').map((u) => <option key={u.id} value={u.id}>{u.displayName}</option>)}
       </select>
     );
   }

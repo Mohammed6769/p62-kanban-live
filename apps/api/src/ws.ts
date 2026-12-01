@@ -55,6 +55,7 @@ export function createHub(server: Server, pool: pg.Pool, timeoutMs: number) {
       return false;
     }
     connection.username = user.username;
+    connection.displayName = user.displayName;
     connection.role = user.role;
     return true;
   }
@@ -92,7 +93,7 @@ export function createHub(server: Server, pool: pg.Pool, timeoutMs: number) {
     }
     if (socket.readyState !== WebSocket.OPEN) return;
     const connection: Connection = {
-      socket, tokenHash, userId: user.id, username: user.username, role: user.role, cardId: null,
+      socket, tokenHash, userId: user.id, username: user.username, displayName: user.displayName, role: user.role, cardId: null,
       cursor: parsed.data.lastSeq ?? head, outbox: Promise.resolve(),
     };
     send(socket, { type: 'ready', user, lastSeq: head });

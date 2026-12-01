@@ -3,7 +3,7 @@ import { ApiError, messageOf } from '../lib/api.ts';
 import { changesOf, fieldsOf, same, type Draft } from '../lib/drafts.ts';
 import { describeEvent } from '../lib/history.ts';
 import { confirmRemoval, removalRequest, type Removal } from '../lib/removal.ts';
-import { canComment, canDelete, canEdit, canWrite, isDelivered } from '../lib/permissions.ts';
+import { canComment, canDelete, canEdit, canWrite, isDelivered, restoreColumn } from '../lib/permissions.ts';
 import type { Card, CardDetails, CardFields } from '../lib/types.ts';
 import { useWorkspace } from '../workspace.tsx';
 import { CardFacts, CardForm } from '../components/CardForm.tsx';
@@ -217,7 +217,9 @@ function Editor({ card, draft, onClose }: { card: Card; draft: Draft | undefined
       {asking && (
         <Confirm
           title={asking.kind === 'archive' ? 'Archive card' : 'Delete card'}
-          message={asking.kind === 'archive' ? 'The Coordinator can restore it to Gata de vânzare.' : 'Delete this card? This cannot be undone.'}
+          message={asking.kind === 'archive'
+            ? `The Coordinator can restore it to ${restoreColumn(w.board?.columns ?? [])?.name}.`
+            : 'Delete this card? This cannot be undone.'}
           action={asking.kind === 'archive' ? 'Archive card' : 'Delete card'}
           danger={asking.kind === 'delete'}
           disabled={!online}

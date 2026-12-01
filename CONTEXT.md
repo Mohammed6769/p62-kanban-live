@@ -8,7 +8,7 @@
 **Board** (noun) — Workspace holding ordered columns and cards for one team (`Tablă`).
 _Avoid_: project, canvas, workspace
 
-**Column** (noun) — Vertical workflow stage inside a board containing ordered cards. The first four are active; "Vândut & Livrat" is final (`Coloană`).
+**Column** (noun) — Vertical workflow stage inside a board containing ordered cards. A new board has five: the first four are active; "Vândut & Livrat" is final (`Coloană`).
 _Avoid_: list, lane, status group
 
 **Card** (noun) — Work item for a truck, with title (model + year + VIN), description (km, specs, minimum price), assignee (sales agent), due date (documents / delivery), labels, comments, and history.
@@ -20,10 +20,10 @@ _Avoid_: online badge, status dot
 **Conflict** (noun) — Simultaneous change to the same card by two users, detected by a per-card version check; never resolved by silent last-write-wins.
 _Avoid_: collision, overwrite, race
 
-**Coordinator** (noun) — Role with full access: manages columns, invites users and assigns roles, moves cards into "Vândut & Livrat" and (after confirming) back to an active column, alone edits and archives delivered cards and restores archived cards, deletes and archives cards (`Coordonator`).
+**Coordinator** (noun) — Role with full access: manages columns (including deleting empty ones), invites users and assigns roles, deletes labels, moves cards into "Vândut & Livrat" and (after confirming) back to an active column, alone edits and archives delivered cards and restores archived cards, deletes and archives cards (`Coordonator`).
 _Avoid_: admin, owner, manager
 
-**Member** (noun) — Sales or logistics role that creates, edits, comments on, archives, and moves cards between active columns; cannot delete or restore cards, move cards into "Vândut & Livrat", or edit or archive delivered cards; can comment on them (`Membru`).
+**Member** (noun) — Sales or logistics role that creates, edits, comments on, archives, and moves cards between active columns; invites Members and Guests; creates, renames and recolors labels; cannot delete or restore cards, move cards into "Vândut & Livrat", or edit or archive delivered cards; can comment on them (`Membru`).
 _Avoid_: editor, contributor
 
 **Guest** (noun) — Strictly read-only role for an accountant or leasing partner: views the board, cards (including description and price), comments, card history, archived cards, and presence; cannot edit, move, comment, or be @mentioned, over HTTP or WebSocket (`Invitat`).
@@ -37,4 +37,4 @@ _Avoid_: deleted card, closed card
 
 **Draft** (noun) — A user's unsaved card changes, preserved beside the server version when a conflict is detected.
 
-**Label** (noun) — Card tag: "Urgent", "Leasing", "Fără RAR", or "Export".
+**Label** (noun) — Card tag with a name and a color, managed on the board. A new board starts with "Urgent", "Leasing", "Fără RAR" and "Export".

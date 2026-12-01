@@ -1,4 +1,4 @@
-import { api, CHECK, SOLD, apiMove, cardIn, confirmDialog, dialog, expect, getCard, makeCard, makeUser, openCard, test, unique } from './helpers.ts';
+import { labelIds, api, CHECK, SOLD, apiMove, cardIn, confirmDialog, dialog, expect, getCard, makeCard, makeUser, openCard, test, unique } from './helpers.ts';
 
 const patch = (token: string, card: any, changes: object) => api('PATCH', `/api/cards/${card.id}`, token, { version: card.version, changes });
 
@@ -9,7 +9,8 @@ test('a stale save shows the draft beside the server version; nothing is presele
   const page = await openAs(mine);
   const box = await openCard(page, card.title);
   await box.getByLabel('Description').fill('my description');
-  await patch(theirs.token, card, { description: 'server description', labels: ['Export'] });
+  const exportLabel = await labelIds(theirs.token, 'Export');
+  await patch(theirs.token, card, { description: 'server description', labels: exportLabel });
   await box.getByRole('button', { name: 'Save changes' }).click();
 
   const conflict = dialog(page, 'Resolve conflict');
@@ -28,7 +29,7 @@ test('a stale save shows the draft beside the server version; nothing is presele
   await expect(conflict).toHaveCount(0);
   const saved = await getCard(mine.token, card.id);
   expect(saved.description).toBe('my description');
-  expect(saved.labels).toEqual(['Export']);
+  expect(saved.labels).toEqual(exportLabel);
 });
 
 test('merging by hand, a second change before saving, and keeping the draft', async ({ openAs }) => {

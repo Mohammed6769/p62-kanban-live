@@ -1,8 +1,11 @@
 import { isDelivered } from './permissions.ts';
-import type { Card, Column } from './types.ts';
+import type { Card, Column, Label } from './types.ts';
 
 export type Filters = { mine: boolean; overdue: boolean; labels: string[] };
 export const noFilters: Filters = { mine: false, overdue: false, labels: [] };
+
+export const activeFilters = (filters: Filters, labels: Label[]): Filters =>
+  ({ ...filters, labels: filters.labels.filter((id) => labels.some((l) => l.id === id)) });
 
 const ZONE = 'Europe/Bucharest';
 const HOUR = 3_600_000;

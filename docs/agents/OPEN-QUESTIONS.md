@@ -31,6 +31,10 @@
 - Q-020 · How do Board filters combine? · _answered_
 - Q-021 · Is there a sign-out control? · _answered_
 - Q-022 · Which accent do columns without a fixed kind use? · _answered_
+- Q-023 · Can people sign up themselves, and who is the first Coordinator? · _answered_
+- Q-024 · Which roles may a Member invite? · _answered_
+- Q-025 · Who manages board labels? · _answered_
+- Q-026 · Can columns be deleted? · _answered_
 
 ---
 
@@ -248,4 +252,44 @@
 - **Proposed answer:**
 - **Answer:** (2026-12-01) The first two match their original names; a renamed first or second column and new columns get a neutral color.
 - **Recorded as:** docs/design/mocks/DS-001.md
+- **Confirmed:** 2026-12-01
+
+## Q-023 · Can people sign up themselves, and who is the first Coordinator?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769
+- **Question:** Should accounts stay invite-only, and how does the first Coordinator exist with open sign-up?
+- **Proposed answer:**
+- **Answer:** (2026-12-01) Open sign-up beside invites. The `.env` Coordinator is optional: if set, all sign-ups are Members; if blank, the first sign-up is Coordinator. The display name appears in the header, Admin and people lists; @mentions and history keep usernames. Demo people have no password and do not count as registered.
+- **Recorded as:** D-010, C-004
+- **Confirmed:** 2026-12-01
+
+## Q-024 · Which roles may a Member invite?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769
+- **Question:** Which roles may a Member give an invitee?
+- **Proposed answer:**
+- **Answer:** (2026-12-01) Member or Guest. A Member may replace only a pending invite they made; the Coordinator invites any role.
+- **Recorded as:** BOARD.md, CONTEXT.md, C-004
+- **Confirmed:** 2026-12-01
+
+## Q-025 · Who manages board labels?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769
+- **Question:** Who may create, rename, recolor and delete labels?
+- **Proposed answer:**
+- **Answer:** (2026-12-01) Coordinator and Member create, rename and recolor, from a fixed set of colors; only the Coordinator deletes, with confirmation. Deleting removes the label from every card, archived too. Guests only filter.
+- **Recorded as:** BOARD.md, CONTEXT.md, DESIGN.md, C-004
+- **Confirmed:** 2026-12-01
+
+## Q-026 · Can columns be deleted?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769
+- **Question:** Which columns can be deleted, and what happens to their cards?
+- **Proposed answer:**
+- **Answer:** (2026-12-01) Only the Coordinator. Any column, including the three with rules, whose rules then stop applying; restore then uses the first non-delivered column. The last non-delivered column stays. A column must have no unarchived cards; its archived cards move to the first other non-delivered column.
+- **Recorded as:** BOARD.md, CONTEXT.md, C-004
 - **Confirmed:** 2026-12-01

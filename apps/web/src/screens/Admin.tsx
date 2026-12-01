@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { messageOf } from '../lib/api.ts';
+import { invitableRoles } from '../lib/permissions.ts';
 import type { Role, User } from '../lib/types.ts';
 import { useWorkspace } from '../workspace.tsx';
 import { Link } from '../components/Link.tsx';
@@ -10,29 +11,23 @@ const ROLES = Object.entries(ROLE_NAMES) as [Role, string][];
 
 export function Admin() {
   const { me } = useWorkspace();
+  const coordinator = me.role === 'coordinator';
   return (
     <main className="page">
       <header className="topbar">
         <Link to="/" className="button">Back to Board</Link>
-        <h1>Admin and invites</h1>
+        <h1>{coordinator ? 'Admin and invites' : 'Invite'}</h1>
       </header>
       <ConnectionBanner />
-      {me.role === 'coordinator' ? <Manage /> : <p>Only the Coordinator can open this page.</p>}
+      {coordinator ? <Manage />
+        : invitableRoles(me.role).length ? <InviteForm onInvited={() => {}} />
+          : <p>Only the Coordinator can open this page.</p>}
     </main>
   );
 }
 
-function Manage() {
-  const { api, me, online, disconnected, loadUsers } = useWorkspace();
-  const [users, setUsers] = useState<User[] | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const load = useCallback(() => {
-    api<{ users: User[] }>('GET', '/api/users')
-      .then((r) => { setUsers(r.users); setLoadFailed(false); loadUsers(); })
-      .catch(() => setLoadFailed(true));
-  }, [api, loadUsers]);
-  useEffect(() => { if (!disconnected) load(); }, [load, online, disconnected]);
-
+function InviteForm({ onInvited }: { onInvited(): void }) {
+  const { api, me, online } = useWorkspace();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<Role | ''>('');
@@ -52,13 +47,54 @@ function Manage() {
       setUsername('');
       setEmail('');
       setRole('');
-      load();
+      onInvited();
     } catch (error) {
       setInviteError(messageOf(error));
     } finally {
       setInviting(false);
     }
   }
+
+  return (
+    <form className="panel stack" aria-label="Invite user" onSubmit={(e) => void send(e)}>
+      <h2>Invite user</h2>
+      <div className="row">
+        <label className="field grow">Username<input value={username} maxLength={50} autoCapitalize="none" onChange={(e) => setUsername(e.target.value)} /></label>
+        <label className="field grow">Email (optional)<input type="email" value={email} maxLength={320} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label className="field grow">Role
+          <select aria-label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
+            <option value="" disabled>Choose a role</option>
+            {invitableRoles(me.role).map((value) => <option key={value} value={value}>{ROLE_NAMES[value]}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="row">
+        <button type="submit" className="primary" disabled={!username || !role || !online || inviting}>
+          {inviting ? 'Inviting…' : 'Invite user'}
+        </button>
+      </div>
+      {inviteError && <ErrorBlock message="Could not invite user." detail={inviteError} onRetry={() => void send()} />}
+      {invite && (
+        <>
+          <Banner tone="success">Invite created.</Banner>
+          <label className="field">Invite link<input readOnly value={invite.link} onFocus={(e) => e.target.select()} /></label>
+          <p className="muted">Give this link to the user. It works once and expires on {formatTime(invite.expiresAt)}.</p>
+        </>
+      )}
+    </form>
+  );
+}
+
+function Manage() {
+  const { api, me, online, disconnected, loadUsers } = useWorkspace();
+  const [users, setUsers] = useState<User[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const load = useCallback(() => {
+    api<{ users: User[] }>('GET', '/api/users')
+      .then((r) => { setUsers(r.users); setLoadFailed(false); loadUsers(); })
+      .catch(() => setLoadFailed(true));
+  }, [api, loadUsers]);
+  useEffect(() => { if (!disconnected) load(); }, [load, online, disconnected]);
 
   const [chosen, setChosen] = useState<Record<string, Role>>({});
   const [asking, setAsking] = useState<{ user: User; role: Role } | null>(null);
@@ -81,32 +117,7 @@ function Manage() {
 
   return (
     <>
-      <form className="panel stack" aria-label="Invite user" onSubmit={(e) => void send(e)}>
-        <h2>Invite user</h2>
-        <div className="row">
-          <label className="field grow">Username<input value={username} maxLength={50} autoCapitalize="none" onChange={(e) => setUsername(e.target.value)} /></label>
-          <label className="field grow">Email (optional)<input type="email" value={email} maxLength={320} onChange={(e) => setEmail(e.target.value)} /></label>
-          <label className="field grow">Role
-            <select aria-label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
-              <option value="" disabled>Choose a role</option>
-              {ROLES.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-            </select>
-          </label>
-        </div>
-        <div className="row">
-          <button type="submit" className="primary" disabled={!username || !role || !online || inviting}>
-            {inviting ? 'Inviting…' : 'Invite user'}
-          </button>
-        </div>
-        {inviteError && <ErrorBlock message="Could not invite user." detail={inviteError} onRetry={() => void send()} />}
-        {invite && (
-          <>
-            <Banner tone="success">Invite created.</Banner>
-            <label className="field">Invite link<input readOnly value={invite.link} onFocus={(e) => e.target.select()} /></label>
-            <p className="muted">Give this link to the user. It works once and expires on {formatTime(invite.expiresAt)}.</p>
-          </>
-        )}
-      </form>
+      <InviteForm onInvited={load} />
 
       <section className="panel stack" aria-label="Users">
         <h2>Users</h2>
@@ -123,7 +134,7 @@ function Manage() {
                   const next = chosen[user.id] ?? user.role;
                   return (
                     <tr key={user.id}>
-                      <td>{user.username}{user.email && <span className="caption muted"> · {user.email}</span>}</td>
+                      <td>{user.displayName}<span className="caption muted"> @{user.username}{user.email && ` · ${user.email}`}</span></td>
                       <td>
                         <select aria-label={`Role for ${user.username}`} value={next}
                           onChange={(e) => setChosen((all) => ({ ...all, [user.id]: e.target.value as Role }))}>

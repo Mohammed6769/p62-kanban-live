@@ -1,7 +1,7 @@
 import { AppError } from './errors.ts';
 
 export type Role = 'coordinator' | 'member' | 'guest';
-export type User = { id: string; username: string; email: string | null; role: Role };
+export type User = { id: string; username: string; displayName: string; email: string | null; role: Role };
 
 export function requireWriter(user: User): void {
   if (user.role === 'guest') throw new AppError('forbidden', 'Guests have read-only access.');

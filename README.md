@@ -5,7 +5,7 @@ Live collaborative Kanban board with presence and conflict handling, for a truck
 **Status:** the backend, database, web app and Docker setup are built. Not deployed yet (Q-010).
 
 ## Scope
-- One workflow of five columns; card fields, labels and roles are described in [BOARD.md](BOARD.md). Source notes: [INTERVIEW.md](INTERVIEW.md).
+- A new board has five columns and four labels, all editable; card fields and roles are described in [BOARD.md](BOARD.md). Source notes: [INTERVIEW.md](INTERVIEW.md).
 - Roles: Coordinator, Member, Guest (read-only).
 - Live updates without manual refresh, presence, comments, `@mentions`, append-only card history.
 - No silent last-write-wins: a conflicting save keeps the user's draft beside the server version. Concurrent moves of one card are rejected. Offline edits are cached and checked on reconnect.
@@ -22,9 +22,11 @@ Node.js (v26) + TypeScript, PostgreSQL, React + Vite, WebSocket. Local backing s
 cp .env.example .env    # fill in every value
 docker compose up -d --build --wait
 ```
-Web: http://localhost:8081 (proxies `/api` and `/ws`). API: http://localhost:3000. The protocol is in [CONTRACTS.md](docs/agents/CONTRACTS.md) (C-003).
+Web: http://localhost:8081 (proxies `/api` and `/ws`). API: http://localhost:3000. The protocol is in [CONTRACTS.md](docs/agents/CONTRACTS.md) (C-004).
 
-Sign in on the web app as the first Coordinator. To add a user, open Admin, create an invite and give the link to the user; they set a password through it.
+Sign in as the `.env` Coordinator, or choose "Create an account" (a Member; the first sign-up is Coordinator when the `.env` values are blank). To invite someone, open Admin (Coordinator) or Invite (Member) and give them the link; they set a password through it.
+
+On a never-used board, Compose adds demo trucks, comments and labels (`SEED_DEMO`, on by default). The demo people have no password. Deleted demo cards do not come back. `docker compose down -v` erases all data, and the next start seeds again.
 
 ## Variables
 Set in `.env` (never committed). Docker Compose builds the API's `DATABASE_URL` from them.
@@ -32,7 +34,8 @@ Set in `.env` (never committed). Docker Compose builds the API's `DATABASE_URL` 
 | Name | Used by | Purpose |
 |---|---|---|
 | `POSTGRES_PASSWORD` | Database, API | Database password; use letters and digits, because it goes into a URL |
-| `COORDINATOR_USERNAME`, `COORDINATOR_PASSWORD` | API | First Coordinator, created only when no Coordinator exists |
+| `COORDINATOR_USERNAME`, `COORDINATOR_PASSWORD` | API | Optional first Coordinator, created only when no Coordinator exists. Set both or neither; set them on a public host |
+| `SEED_DEMO` | API | Demo data on a never-used board; Compose default `true`. Use `false` for a real board |
 
 Outside Compose the API also reads `DATABASE_URL` and `PORT`; tests read `TEST_DATABASE_URL`.
 

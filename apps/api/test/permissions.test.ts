@@ -28,6 +28,10 @@ function everyChange(card: any, columnId: string): [string, Record<string, unkno
     ['column.create', { name: 'x' }, 'POST', '/api/columns'],
     ['column.rename', { columnId, name: 'x' }, 'PATCH', `/api/columns/${columnId}`],
     ['column.move', { columnId, afterColumnId: null }, 'POST', `/api/columns/${columnId}/move`],
+    ['column.delete', { columnId }, 'DELETE', `/api/columns/${columnId}`],
+    ['label.create', { name: 'x', color: 'red' }, 'POST', '/api/labels'],
+    ['label.update', { labelId: '00000000-0000-0000-0000-000000000000', name: 'x' }, 'PATCH', '/api/labels/00000000-0000-0000-0000-000000000000'],
+    ['label.delete', { labelId: '00000000-0000-0000-0000-000000000000' }, 'DELETE', '/api/labels/00000000-0000-0000-0000-000000000000'],
     ['notification.read', { notificationId: '00000000-0000-0000-0000-000000000000' }, 'POST', '/api/notifications/00000000-0000-0000-0000-000000000000/read'],
     ['notification.readAll', {}, 'POST', '/api/notifications/read-all'],
   ];
@@ -79,7 +83,7 @@ test('no session: HTTP is 401 and the WebSocket closes with 4401', async () => {
   await assert.rejects(t.connect('nope'));
 });
 
-test('member: no column management, restore, delete, invites, or move into the delivered column', async () => {
+test('member: no column management, restore, delete, Coordinator invites, or move into the delivered column', async () => {
   const card = await t.card(cols[0], 'Member card', member.token);
   const ws = await t.connect(member.token);
   const id = { cardId: card.id, version: card.version };
@@ -90,7 +94,7 @@ test('member: no column management, restore, delete, invites, or move into the d
   ] as const) {
     assert.equal((await ws.request(type, fields)).error?.code, 'forbidden', type);
   }
-  assert.equal((await t.api('POST', '/api/invites', member.token, { username: 'x1', role: 'guest' })).status, 403);
+  assert.equal((await t.api('POST', '/api/invites', member.token, { username: 'x1', role: 'coordinator' })).status, 403);
   const moved = await ws.request('card.move', { ...id, toColumnId: cols[1], afterCardId: null });
   assert.equal(moved.type, 'ok');
 });

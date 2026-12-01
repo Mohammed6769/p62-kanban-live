@@ -63,6 +63,19 @@ export function createDraftStore(storage: Storage, userId: string) {
 
   return {
     all, get, put, remove,
+    /** Removes deleted labels, so a draft never sends one back. */
+    pruneLabels(existing: string[]) {
+      const keep = (fields: CardFields) => ({ ...fields, labels: fields.labels.filter((id) => existing.includes(id)) });
+      let changed = false;
+      const next = all().flatMap((draft) => {
+        const base = keep(draft.base);
+        const values = keep(draft.values);
+        if (same(base, draft.base) && same(values, draft.values)) return [draft];
+        changed = true;
+        return same(base, values) ? [] : [{ ...draft, base, values }];
+      });
+      if (changed) write(next);
+    },
     /** False when the draft is already gone, for example after a sync saved it. */
     markConflict(cardId: string) {
       const draft = get(cardId);

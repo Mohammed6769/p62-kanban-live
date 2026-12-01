@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createLatest } from '../lib/async.ts';
 import { messageOf } from '../lib/api.ts';
-import { canRestore } from '../lib/permissions.ts';
+import { canRestore, restoreColumn } from '../lib/permissions.ts';
 import { navigate } from '../lib/route.ts';
 import type { Card } from '../lib/types.ts';
 import { useWorkspace } from '../workspace.tsx';
 import { Link } from '../components/Link.tsx';
 import { ConnectionBanner, DraftNotices } from '../components/Notices.tsx';
-import { Banner, Confirm, ErrorBlock, formatTime, Labels, Skeleton } from '../components/ui.tsx';
+import { Banner, Confirm, ErrorBlock, formatTime, Skeleton } from '../components/ui.tsx';
+import { CardLabels } from '../components/CardLabels.tsx';
 
 export function Archived() {
   const { api, me, users, board, online, disconnected, applyReply } = useWorkspace();
+  const target = restoreColumn(board?.columns ?? [])?.name;
   const [cards, setCards] = useState<Card[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [asking, setAsking] = useState<Card | null>(null);
@@ -48,7 +50,7 @@ export function Archived() {
       </header>
       <ConnectionBanner />
       <DraftNotices />
-      {restored && <Banner tone="success">Card restored to Gata de vânzare.</Banner>}
+      {restored && <Banner tone="success">Card restored to {target}.</Banner>}
       {disconnected && cards && <p className="caption tone-warning">This list may be out of date.</p>}
       {loadFailed && <ErrorBlock message="Could not load archived cards." onRetry={load} />}
       {!cards ? !loadFailed && <Skeleton label="Loading archived cards" />
@@ -60,8 +62,8 @@ export function Archived() {
                 {cards.map((card) => (
                   <tr key={card.id}>
                     <td>{card.title}</td>
-                    <td data-label="Assignee">{users.find((u) => u.id === card.assigneeId)?.username ?? 'Unassigned'}</td>
-                    <td data-label="Labels">{card.labels.length ? <Labels labels={card.labels} /> : 'No labels'}</td>
+                    <td data-label="Assignee">{users.find((u) => u.id === card.assigneeId)?.displayName ?? 'Unassigned'}</td>
+                    <td data-label="Labels">{card.labels.length ? <CardLabels ids={card.labels} /> : 'No labels'}</td>
                     <td data-label="Archived on">{formatTime(card.archivedAt!)}</td>
                     <td>
                       <div className="row">
@@ -78,7 +80,7 @@ export function Archived() {
             </table>
           )}
       {asking && (
-        <Confirm title="Restore card" message="Restore to Gata de vânzare?" action="Restore" disabled={!online}
+        <Confirm title="Restore card" message={`Restore to ${target}?`} action="Restore" disabled={!online}
           onCancel={() => setAsking(null)} onConfirm={() => void restore(asking)} />
       )}
     </main>

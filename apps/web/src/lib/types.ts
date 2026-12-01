@@ -1,9 +1,10 @@
 export type Role = 'coordinator' | 'member' | 'guest';
-export type User = { id: string; username: string; email?: string | null; role: Role };
+export type User = { id: string; username: string; displayName: string; email?: string | null; role: Role };
 export type ColumnKind = 'ready' | 'reserved' | 'delivered' | null;
 export type Column = { id: string; name: string; kind: ColumnKind; position: string };
-export const LABELS = ['Urgent', 'Leasing', 'Fără RAR', 'Export'] as const;
-export type Label = (typeof LABELS)[number];
+export const LABEL_COLORS = ['red', 'blue', 'amber', 'green', 'purple', 'teal', 'pink', 'gray'] as const;
+export type LabelColor = (typeof LABEL_COLORS)[number];
+export type Label = { id: string; name: string; color: LabelColor };
 export type CardFields = {
   title: string; description: string; assigneeId: string | null; dueDate: string | null; labels: string[];
 };
@@ -21,6 +22,6 @@ export type BoardEvent = {
 export type Notification = {
   id: string; type: 'mention' | 'reserved' | 'due_soon'; cardId: string; createdAt: string; readAt: string | null;
 };
-export type Present = { id: string; username: string; role: Role; cardIds: string[] };
-export type Snapshot = { board: { id: string; name: string; lastSeq: number }; columns: Column[]; cards: Card[] };
+export type Present = { id: string; username: string; displayName: string; role: Role; cardIds: string[] };
+export type Snapshot = { board: { id: string; name: string; lastSeq: number }; columns: Column[]; cards: Card[]; labels: Label[] };
 export type CardDetails = { card: Card; comments: Comment[]; history: BoardEvent[] };

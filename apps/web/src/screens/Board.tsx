@@ -1,16 +1,18 @@
 import { useState, type FormEvent } from 'react';
 import { messageOf } from '../lib/api.ts';
-import { isDueSoon, isOverdue, matches, noFilters } from '../lib/filters.ts';
+import { activeFilters, isDueSoon, isOverdue, matches, noFilters, type Filters } from '../lib/filters.ts';
 import { cardsIn, columnAnchor, dropAnchor } from '../lib/order.ts';
-import { canCreateIn, canEdit, canManageColumns, canWrite, moveTargets } from '../lib/permissions.ts';
+import { canCreateIn, canEdit, canManageColumns, canManageLabels, canWrite, invitableRoles, moveTargets } from '../lib/permissions.ts';
 import { navigate } from '../lib/route.ts';
-import { LABELS, type Card, type Column } from '../lib/types.ts';
+import type { Card, Column } from '../lib/types.ts';
 import { useWorkspace } from '../workspace.tsx';
 import { Bell } from '../components/Bell.tsx';
+import { CardLabels } from '../components/CardLabels.tsx';
+import { LabelManager } from '../components/LabelManager.tsx';
 import { Link } from '../components/Link.tsx';
 import { MoveMenu } from '../components/MoveMenu.tsx';
 import { ConnectionBanner, DraftNotices, RejectedBanner, useNow } from '../components/Notices.tsx';
-import { Avatars, Dialog, ErrorBlock, formatDay, Icon, Labels, Popover } from '../components/ui.tsx';
+import { Avatars, Confirm, Dialog, ErrorBlock, formatDay, Icon, Popover } from '../components/ui.tsx';
 import { NewCard } from './NewCard.tsx';
 import { useDrag, type Drag } from './useDrag.ts';
 
@@ -22,7 +24,9 @@ type ColumnDialog = { column?: Column };
 
 export function Board() {
   const w = useWorkspace();
-  const { me, board, filters } = w;
+  const { me, board } = w;
+  const filters = activeFilters(w.filters, board?.labels ?? []);
+  const [managing, setManaging] = useState(false);
   const now = useNow();
   const [picked, setPicked] = useState('');
   const [adding, setAdding] = useState<string | null>(null);
@@ -47,10 +51,13 @@ export function Board() {
     <main className="page board-page">
       <header className="topbar">
         <h1>Board</h1>
+        <span className="caption muted">{me.displayName}</span>
         <Avatars people={w.presence} label="Online now" />
         <Bell />
         <Link to="/archived" className="button">Archived cards</Link>
-        {me.role === 'coordinator' && <Link to="/admin" className="button">Admin</Link>}
+        {invitableRoles(me.role).length > 0 && (
+          <Link to="/admin" className="button">{me.role === 'coordinator' ? 'Admin' : 'Invite'}</Link>
+        )}
         <button type="button" onClick={w.signOut}>Sign out</button>
       </header>
       <ConnectionBanner />
@@ -68,16 +75,17 @@ export function Board() {
         <label className="check">
           <input type="checkbox" checked={filters.overdue} onChange={(e) => w.setFilters({ ...filters, overdue: e.target.checked })} />Overdue
         </label>
-        {LABELS.map((label) => {
-          const on = filters.labels.includes(label);
+        {board?.labels.map(({ id, name }) => {
+          const on = filters.labels.includes(id);
           return (
-            <button key={label} type="button" aria-pressed={on}
-              onClick={() => w.setFilters({ ...filters, labels: on ? filters.labels.filter((l) => l !== label) : [...filters.labels, label] })}>
-              {label}
+            <button key={id} type="button" aria-pressed={on}
+              onClick={() => w.setFilters({ ...filters, labels: on ? filters.labels.filter((l) => l !== id) : [...filters.labels, id] })}>
+              {name}
             </button>
           );
         })}
         {filtering && <button type="button" onClick={() => w.setFilters(noFilters)}>Clear filters</button>}
+        {canManageLabels(me.role) && board && <button type="button" onClick={() => setManaging(true)}>Manage labels</button>}
       </div>
 
       {w.boardError && <ErrorBlock message="Could not load the Board." detail={w.boardError} onRetry={w.loadBoard} />}
@@ -110,7 +118,7 @@ export function Board() {
                     {shown.map((card) => (
                       <div key={card.id} style={{ display: 'contents' }}>
                         {dropping && others[dropping.index]?.id === card.id && <div className="drop-line" />}
-                        <BoardCard card={card} now={now} drag={drag} onPointerDown={start} />
+                        <BoardCard card={card} now={now} drag={drag} filters={filters} onPointerDown={start} />
                       </div>
                     ))}
                     {dropping && dropping.index >= others.length && <div className="drop-line" />}
@@ -131,23 +139,24 @@ export function Board() {
       )}
       {drag && <div className="drag-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">{drag.card.title}</div>}
       {adding && <NewCard columnId={adding} onClose={() => setAdding(null)} />}
+      {managing && canManageLabels(me.role) && <LabelManager onClose={() => setManaging(false)} />}
       {columnDialog && <ColumnForm column={columnDialog.column} onClose={() => setColumnDialog(null)} />}
     </main>
   );
 }
 
-function BoardCard({ card, now, drag, onPointerDown }: {
-  card: Card; now: Date; drag: Drag | null; onPointerDown: ReturnType<typeof useDrag>['start'];
+function BoardCard({ card, now, drag, filters, onPointerDown }: {
+  card: Card; now: Date; drag: Drag | null; filters: Filters; onPointerDown: ReturnType<typeof useDrag>['start'];
 }) {
-  const { me, board, users, presence, online, filters, moving } = useWorkspace();
+  const { me, board, users, presence, online, moving } = useWorkspace();
   const movable = canEdit(me.role, card, board!.columns) && !moving[card.id];
   const overdue = isOverdue(card, board!.columns, now);
-  const assignee = users.find((u) => u.id === card.assigneeId)?.username;
+  const assignee = users.find((u) => u.id === card.assigneeId)?.displayName;
   return (
     <article className="card" aria-label={card.title} data-card-id={card.id} data-dragging={drag?.card.id === card.id}
       onPointerDown={movable && online ? (e) => onPointerDown(e, card) : undefined}
       onDragStart={(e) => e.preventDefault()}>
-      <Labels labels={card.labels} />
+      <CardLabels ids={card.labels} />
       <button type="button" className="link card-title" title={card.title} onClick={() => navigate(`/cards/${card.id}`)}>{card.title}</button>
       <div className="row caption muted">
         <span>{assignee ?? (card.assigneeId ? 'Assigned' : 'Unassigned')}</span>
@@ -172,7 +181,14 @@ function BoardCard({ card, now, drag, onPointerDown }: {
 function ColumnMenu({ column, onRename }: { column: Column; onRename(): void }) {
   const { api, board, online } = useWorkspace();
   const [failure, setFailure] = useState('');
+  const [asking, setAsking] = useState(false);
+  function remove() {
+    setAsking(false);
+    setFailure('');
+    api('DELETE', `/api/columns/${column.id}`).catch((e) => setFailure(messageOf(e)));
+  }
   return (
+    <>
     <Popover label={`Column menu: ${column.name}`} triggerLabel={`Column menu: ${column.name}`} trigger="⋯"
       disabled={!online} reason="Connect to change columns.">
       {(close) => (
@@ -187,10 +203,22 @@ function ColumnMenu({ column, onRename }: { column: Column; onRename(): void }) 
               }}>{step === 'left' ? 'Move left' : 'Move right'}</button>
             );
           })}
-          {failure && <ErrorBlock message={failure} />}
+          <button type="button" className="danger" onClick={() => { close(); setAsking(true); }}>Delete column</button>
         </div>
       )}
     </Popover>
+    {asking && (
+      <Confirm title="Delete column" action="Delete column" danger disabled={!online}
+        message={`Delete "${column.name}"?${column.kind ? ' The rules tied to this column stop applying.' : ''}`}
+        onCancel={() => setAsking(false)} onConfirm={remove} />
+    )}
+    {failure && (
+      <Dialog title="Column" narrow onClose={() => setFailure('')}>
+        <ErrorBlock message={failure} />
+        <button type="button" onClick={() => setFailure('')}>Close</button>
+      </Dialog>
+    )}
+    </>
   );
 }
 
