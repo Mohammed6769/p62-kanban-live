@@ -49,5 +49,10 @@ services:
     depends_on:
       db: { condition: service_healthy }
 
+  # docker compose run --rm --build web-test   (type check and web unit tests)
+  web-test:
+    profiles: [test]
+    build: { context: ., dockerfile: apps/web/Dockerfile, target: test }
+
 volumes:
   db-data:

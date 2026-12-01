@@ -1,0 +1,9 @@
+export function canWrite(..._args: any[]): any { throw new Error('not implemented'); }
+export function canEdit(..._args: any[]): any { throw new Error('not implemented'); }
+export function canComment(..._args: any[]): any { throw new Error('not implemented'); }
+export function canCreateIn(..._args: any[]): any { throw new Error('not implemented'); }
+export function moveTargets(..._args: any[]): any { throw new Error('not implemented'); }
+export function canManageColumns(..._args: any[]): any { throw new Error('not implemented'); }
+export function canDelete(..._args: any[]): any { throw new Error('not implemented'); }
+export function canRestore(..._args: any[]): any { throw new Error('not implemented'); }
+export function needsMoveConfirm(..._args: any[]): any { throw new Error('not implemented'); }
