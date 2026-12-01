@@ -8,29 +8,33 @@
 **Board** (noun) — Workspace holding ordered columns and cards for one team (`Tablă`).
 _Avoid_: project, canvas, workspace
 
-**Column** (noun) — Vertical workflow stage inside a board containing ordered cards (`Coloană`).
+**Column** (noun) — Vertical workflow stage inside a board containing ordered cards. The first four are active; "Vândut & Livrat" is final (`Coloană`).
 _Avoid_: list, lane, status group
 
-**Card** (noun) — Work item with title, description, assignee, due date, labels, comments, and history.
+**Card** (noun) — Work item for a truck, with title (model + year + VIN), description (km, specs, minimum price), assignee (sales agent), due date (documents / delivery), labels, comments, and history.
 _Avoid_: task, ticket, issue
 
 **Presence** (noun) — Live indicator showing avatars of online users on a board or open card (`Prezență live`).
 _Avoid_: online badge, status dot
 
-**Conflict** (noun) — Simultaneous edits to the same card field by two members, handled by the approved rule.
+**Conflict** (noun) — Simultaneous change to the same card by two users, detected by a per-card version check; never resolved by silent last-write-wins.
 _Avoid_: collision, overwrite, race
 
-**Coordinator** (noun) — Role managing board columns, workflow settings, and member permissions (`Coordonator`).
+**Coordinator** (noun) — Role with full access: manages columns, invites users and assigns roles, moves cards into "Vândut & Livrat", alone edits delivered cards and restores archived cards, deletes and archives cards (`Coordonator`).
 _Avoid_: admin, owner, manager
 
-**Member** (noun) — Role allowed to create, edit, move, comment on, and archive cards (`Membru`).
+**Member** (noun) — Sales or logistics role that creates, edits, comments on, archives, and moves cards between active columns; cannot delete or restore cards, move cards into "Vândut & Livrat", or edit delivered cards (`Membru`).
 _Avoid_: editor, contributor
 
-**Guest** (noun) — Read-only role blocked from modifying or moving cards over HTTP and WebSocket (`Invitat`).
+**Guest** (noun) — Strictly read-only role for an accountant or leasing partner: views the board, cards (including description and price), comments, card history, archived cards, and presence; cannot edit, move, comment, or be @mentioned, over HTTP or WebSocket (`Invitat`).
 _Avoid_: viewer, visitor
 
 **Card history** (noun) — Append-only audit trail recording who changed what and when on a card (`Istoric`).
 _Avoid_: activity feed, changelog
 
-**Archived card** (noun) — Closed card removed from active columns whose move events are rejected (`Card arhivat`).
+**Archived card** (noun) — Card removed from the columns, manually by a Coordinator or Member or automatically 30 days after entering "Vândut & Livrat"; only a Coordinator can restore it, to "Gata de vânzare"; its move events are rejected while archived (`Card arhivat`).
 _Avoid_: deleted card, closed card
+
+**Draft** (noun) — A user's unsaved card changes, preserved beside the server version when a conflict is detected.
+
+**Label** (noun) — Card tag: "Urgent", "Leasing", "Fără RAR", or "Export".

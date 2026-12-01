@@ -10,6 +10,10 @@
 - D-001 · Run database and local backing services in Docker Compose
 - D-002 · Use Node.js, TypeScript, PostgreSQL, React/Vite, and WebSocket
 - D-003 · Enforce role permissions on the server for every HTTP route and WebSocket event
+- D-005 · Persist data and append-only card history in PostgreSQL
+- D-006 · WebSocket sync with sequence-number event replay
+- D-007 · Fractional indexing for card order
+- D-008 · Detect conflicts, keep the draft, show both versions
 
 ---
 
@@ -42,3 +46,39 @@
 - **Evidence:** AGENTS.md:95
 - **Source:** docs · confidence high
 - **Confirmed:** 2026-11-26
+
+## D-005 · Persist data and append-only card history in PostgreSQL
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Persist application data, including append-only card history, in PostgreSQL.
+- **Why:** Relational persistence for the board and its history.
+- **Evidence:** User request, 2026-12-01; ARCHITECTURE.md → State and storage
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-006 · WebSocket sync with sequence-number event replay
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Send live updates over WebSocket. Board events carry a sequence number; on reconnect the client sends the last one received and the server replays the missed events.
+- **Why:** No manual refresh, and no missed events after a disconnect.
+- **Evidence:** User request, 2026-12-01; ARCHITECTURE.md → Data flow; INTERVIEW.md → Dealbreakers
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-007 · Fractional indexing for card order
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Order cards within a column with fractional index keys.
+- **Why:** A move can be saved without renumbering the other cards.
+- **Evidence:** User request, 2026-12-01; ARCHITECTURE.md → State and storage
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-008 · Detect conflicts, keep the draft, show both versions
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Keep one version number per card and check it on every save, so edits to different fields from the same version also conflict. On a stale version, do not overwrite: alert the user, keep their draft, show it beside the server version, and let them keep one or merge manually. Reject a concurrent move of the same card with a clear message. Run the same check on cached offline edits at reconnect.
+- **Why:** Silent data loss is a dealbreaker.
+- **Evidence:** User request, 2026-12-01; INTERVIEW.md → Simultaneous edits and conflicts; Q-002
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01

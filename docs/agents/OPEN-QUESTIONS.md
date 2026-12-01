@@ -9,41 +9,111 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-- Q-001 · Which real team, columns, and workflow does P62 model?
-- Q-002 · Which simultaneous-edit conflict resolution rule does the team want?
-- Q-003 · What exact permissions do Coordinator, Member, and Guest have per action?
-- Q-004 · Which HTTPS hosting provider and UI screenshot command will we use?
+- Q-001 · Which real team, columns, and workflow does P62 model? · _answered_
+- Q-002 · Which simultaneous-edit conflict resolution rule does the team want? · _answered_
+- Q-003 · What exact permissions do Coordinator, Member, and Guest have per action? · _answered_
+- Q-004 · Which HTTPS hosting provider and UI screenshot command will we use? · _answered_
+- Q-005 · How do card moves and the "Vândut & Livrat" approval work? · _answered_
+- Q-006 · When exactly is a card archived? · _answered_
+- Q-007 · Who gets each notification, and when is a due date "near"? · _answered_
+- Q-008 · How far does offline support go? · _answered_
+- Q-009 · What can happen to a card after it is in "Vândut & Livrat"?
+- Q-010 · Which live host do we use?
+- Q-011 · How do users sign in and accept an invitation?
 
 ---
 
 ## Q-001 · Which real team, columns, and workflow does P62 model?
-- **Status:** open
-- **Blocks:** `INTERVIEW.md`, `BOARD.md`, database seed data, and board layout
+- **Status:** answered
+- **Blocks:** nothing
 - **Who answers:** Mohammed6769 (after interviewing the real team coordinator)
 - **Proposed answer:**
-- **Answer:**
-- **Recorded as:**
+- **Answer:** (2026-12-01) Truck trading & fleet sales company, previously on Excel + WhatsApp. Five columns, in order: see BOARD.md. Only the Coordinator adds, renames or reorders them.
+- **Recorded as:** BOARD.md, INTERVIEW.md
 
 ## Q-002 · Which simultaneous-edit conflict resolution rule does the team want?
-- **Status:** open
-- **Blocks:** Conflict detection UI, WebSocket edit payloads, and merge/lock tests
-- **Who answers:** Mohammed6769 (after interviewing the real team coordinator; choose between last-write-with-alert, field merge, or field lock)
-- **Proposed answer:**
-- **Answer:**
-- **Recorded as:**
-
-## Q-003 · What exact permissions do Coordinator, Member, and Guest have per action?
-- **Status:** open
-- **Blocks:** Server-side RBAC matrix on HTTP routes and WebSocket events
+- **Status:** answered
+- **Blocks:** nothing (the rule's decision entry still needs approval before building)
 - **Who answers:** Mohammed6769 (after interviewing the real team coordinator)
 - **Proposed answer:**
+- **Answer:** (2026-12-01) No silent last-write-wins. Version check; the second save raises a conflict alert that keeps the user's draft beside the server version, to choose one or merge manually. Concurrent moves of one card are rejected with a clear message. Offline edits are cached and conflict-checked on reconnect. One version per card.
+- **Recorded as:** INTERVIEW.md; D-008
+
+## Q-003 · What exact permissions do Coordinator, Member, and Guest have per action?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769 (after interviewing the real team coordinator)
+- **Proposed answer:**
+- **Answer:** (2026-12-01) With the role summaries in BOARD.md: Members can comment and archive. Only the Coordinator restores cards. Guests see history and archived cards (read-only), and the description including price. The Coordinator invites users and assigns roles on an admin / invite screen.
+- **Recorded as:** BOARD.md, CONTEXT.md
+
+## Q-004 · Which HTTPS hosting provider and UI screenshot command will we use?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769
+- **Proposed answer:**
+- **Answer:** (2026-12-01) Local Docker Compose for development; a standard Linux VPS, Render or Railway for live deploy; headless Playwright for screenshots. The choice of live host is Q-010.
+- **Recorded as:** D-001; this entry (screenshot command not scaffolded yet)
+
+## Q-005 · How do card moves and the "Vândut & Livrat" approval work?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769 (with the team coordinator)
+- **Question:** Which columns are "active"? Can cards skip columns or move backwards, including out of "Vândut & Livrat"? How is approval requested, granted or refused, and can a delivered card still be edited?
+- **Proposed answer:**
+- **Answer:** (2026-12-01) The first four columns are active; "Vândut & Livrat" is final. Cards move freely between active columns. Moving into "Vândut & Livrat" requires the Coordinator role. Delivered cards stay editable only by the Coordinator.
+- **Recorded as:** BOARD.md, CONTEXT.md
+
+## Q-006 · When exactly is a card archived?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769 (with the team coordinator)
+- **Question:** Is archiving after 30 days automatic? What starts the 30 days? Can the Coordinator also archive earlier or from other columns? Where does a restored card go?
+- **Proposed answer:**
+- **Answer:** (2026-12-01) Archiving is manual by a Coordinator or Member, or automatic 30 days after a card enters "Vândut & Livrat". Restored cards return to "Gata de vânzare".
+- **Recorded as:** BOARD.md, CONTEXT.md
+
+## Q-007 · Who gets each notification, and when is a due date "near"?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769 (with the team coordinator)
+- **Question:** Who is notified when a card enters "Rezervat / Negociere" or nears its due date? Are Guests excluded from those too? How long before the due date?
+- **Proposed answer:**
+- **Answer:** (2026-12-01) An @mention notifies the mentioned user. A card entering "Rezervat / Negociere" notifies the Coordinator. A due date is near within 48 hours and notifies the assignee and the Coordinator.
+- **Recorded as:** BOARD.md
+
+## Q-008 · How far does offline support go?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769 (with the team coordinator)
+- **Question:** Does it cover only edits, or also moves, new cards and comments? Must cached changes survive a page reload or browser restart?
+- **Proposed answer:**
+- **Answer:** (2026-12-01) Unsaved card edits are cached in localStorage, survive a reload, and are conflict-checked and synced on reconnect.
+- **Recorded as:** BOARD.md; D-008
+
+## Q-009 · What can happen to a card after it is in "Vândut & Livrat"?
+- **Status:** open
+- **Blocks:** Member actions on delivered cards; moves out of the final column
+- **Who answers:** Mohammed6769
+- **Question:** Can a Member comment on or manually archive a delivered card? Can the Coordinator move it back to an active column? (Restoring an archived card to "Gata de vânzare" is already answered.)
+- **Proposed answer:**
 - **Answer:**
 - **Recorded as:**
 
-## Q-004 · Which HTTPS hosting provider and UI screenshot command will we use?
+## Q-010 · Which live host do we use?
 - **Status:** open
-- **Blocks:** Live HTTPS deployment (S1 checkpoint) and automated light/dark UI screenshots
+- **Blocks:** Live HTTPS deployment
 - **Who answers:** Mohammed6769
+- **Question:** A Linux VPS, Render or Railway?
+- **Proposed answer:**
+- **Answer:**
+- **Recorded as:**
+
+## Q-011 · How do users sign in and accept an invitation?
+- **Status:** open
+- **Blocks:** Authentication, sign-in screen, invite delivery
+- **Who answers:** Mohammed6769
+- **Question:** How is an invitation delivered and accepted, how do users sign in, and how is the first Coordinator created?
 - **Proposed answer:**
 - **Answer:**
 - **Recorded as:**
