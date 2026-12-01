@@ -20,6 +20,7 @@
 - Q-009 · What can happen to a card after it is in "Vândut & Livrat"?
 - Q-010 · Which live host do we use?
 - Q-011 · How do users sign in and accept an invitation?
+- Q-012 · When is a notification marked read?
 
 ---
 
@@ -114,6 +115,15 @@
 - **Blocks:** Authentication, sign-in screen, invite delivery
 - **Who answers:** Mohammed6769
 - **Question:** How is an invitation delivered and accepted, how do users sign in, and how is the first Coordinator created?
+- **Proposed answer:**
+- **Answer:**
+- **Recorded as:**
+
+## Q-012 · When is a notification marked read?
+- **Status:** open
+- **Blocks:** Notification badge count and read state
+- **Who answers:** Mohammed6769
+- **Question:** Does the badge clear when the bell is opened, when an item is selected, or by an explicit action?
 - **Proposed answer:**
 - **Answer:**
 - **Recorded as:**

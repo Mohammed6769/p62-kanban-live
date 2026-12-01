@@ -99,29 +99,86 @@ them; a ticket with UI has a design subtask instead (team addon).
 - Design board: none yet (published from `mocks/`, never pulled)
 - Figma: none (regenerated on request)
 - Token source in code: not created yet (planned in `apps/web/src/styles/tokens.css`)
+- DS-001 to DS-006: Markdown wireframes in `mocks/<DS-id>.md` (user request, 2026-12-01), not HTML; shared states in `mocks/README.md`
 
 ## Tokens
+- **Status:** approved (2026-12-01, user request)
+
+Column and label colors always appear with the name as text. Column accents are never used as text color.
+Contrast (computed): listed text pairs ≥ 4.5:1; control borders, focus ring and column accents ≥ 3:1 on `bg`, `surface` and `surface-raised`, in both themes.
+Theme follows `prefers-color-scheme`.
 
 ### Color
 | Token | Light | Dark | Use |
 |---|---|---|---|
 | `--color-bg` | `#ffffff` | `#111111` | page background |
+| `--color-surface` | `#f4f5f7` | `#1a1b1e` | column background |
+| `--color-surface-raised` | `#ffffff` | `#242629` | card, dialog, panel |
+| `--color-text` | `#17191c` | `#f2f3f5` | main text |
+| `--color-text-muted` | `#4d535c` | `#b4bac4` | secondary text |
+| `--color-border` | `#d5d9df` | `#3a3e45` | decorative dividers only |
+| `--color-border-strong` | `#737a85` | `#868d99` | input and control borders |
+| `--color-primary` | `#1d5fd1` | `#8ab4ff` | primary button, link |
+| `--color-on-primary` | `#ffffff` | `#0b1830` | text on primary |
+| `--color-focus` | `#1d5fd1` | `#8ab4ff` | focus ring |
+| `--color-danger` | `#b3261e` | `#ff9d94` | error, delete, rejected move |
+| `--color-warning` | `#7a4d00` | `#f2c14e` | conflict, offline, near due date |
+| `--color-success` | `#17663a` | `#6fd196` | saved, reconnected |
+| `--color-info` | `#1d5fd1` | `#8ab4ff` | reconnecting, notice |
+| `--color-column-verificare` | `#6b5bd2` | `#a99cff` | accent bar and icon: "De verificat / Achiziție" |
+| `--color-column-pregatire` | `#9a6200` | `#e8ac3f` | accent bar and icon: "În pregătire / Service & Acte" |
+| `--color-column-gata` | `#0b7285` | `#55c7da` | accent bar and icon: "Gata de vânzare" |
+| `--color-column-rezervat` | `#b0447a` | `#f08cbc` | accent bar and icon: "Rezervat / Negociere" |
+| `--color-column-livrat` | `#2b7a3d` | `#6fd196` | accent bar and icon: "Vândut & Livrat" |
+| `--color-label-urgent-bg` | `#fde7e5` | `#4a1c19` | "Urgent" background |
+| `--color-label-urgent-text` | `#8c1d18` | `#ffc2bc` | "Urgent" text |
+| `--color-label-leasing-bg` | `#e4edfd` | `#172c4f` | "Leasing" background |
+| `--color-label-leasing-text` | `#17488f` | `#bcd4ff` | "Leasing" text |
+| `--color-label-fara-rar-bg` | `#fcefd2` | `#433008` | "Fără RAR" background |
+| `--color-label-fara-rar-text` | `#6b4300` | `#ffd98a` | "Fără RAR" text |
+| `--color-label-export-bg` | `#e0f3e8` | `#123a25` | "Export" background |
+| `--color-label-export-text` | `#12552f` | `#aee8c5` | "Export" text |
 
 ### Typography
 | Token | Family | Size / line height | Weight | Use |
 |---|---|---|---|---|
+| `--font-title` | system-ui, sans-serif | 1.5rem / 2rem | 700 | one screen heading |
+| `--font-heading` | system-ui, sans-serif | 1.125rem / 1.5rem | 600 | column and section headings |
+| `--font-body` | system-ui, sans-serif | 1rem / 1.5rem | 400 | body, inputs |
+| `--font-label` | system-ui, sans-serif | 0.875rem / 1.25rem | 600 | buttons, card titles, field labels |
+| `--font-caption` | system-ui, sans-serif | 0.75rem / 1rem | 500 | labels, metadata, badges |
 
 ### Spacing
 | Token | Value |
 |---|---|
+| `--space-1` | 4px |
+| `--space-2` | 8px |
+| `--space-3` | 12px |
+| `--space-4` | 16px |
+| `--space-6` | 24px |
+| `--space-8` | 32px |
 
 ### Radius, shadow, motion
 | Token | Value | Use |
 |---|---|---|
+| `--radius-sm` | 4px | inputs, labels |
+| `--radius-md` | 8px | cards, columns, dialogs |
+| `--radius-full` | 999px | avatars, badges |
+| `--shadow-card` | 0 1px 2px rgb(0 0 0 / 0.16) | cards |
+| `--shadow-overlay` | 0 8px 24px rgb(0 0 0 / 0.32) | dialogs, panels |
+| `--duration-fast` | 120ms | hover, focus |
+| `--duration-base` | 200ms | panels, dialogs |
+| `--size-target` | 44px | minimum touch target |
+| `--size-target-pointer` | 24px | minimum pointer target |
+| `--size-focus` | 2px | focus ring width, 2px offset |
+| `--size-column` | 280px | column width |
 
 ### Breakpoints / window sizes
 | Name | Min | Max |
 |---|---|---|
+| small | 360px | 767px |
+| medium | 768px | 1199px |
+| large | 1200px | none |
 
 ## Hard-coded values found (to migrate)
 | path:line | Value | Should be |
