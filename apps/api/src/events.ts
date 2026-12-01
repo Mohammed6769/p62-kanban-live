@@ -16,11 +16,13 @@ const toEvent = (r: any): BoardEvent => ({
 /** The caller must hold the board row lock: that keeps seq gapless and in commit order. */
 export async function appendEvent(
   db: pg.PoolClient, boardId: string, actorId: string | null, type: string, cardId: string | null, data: unknown,
+  at: Date | null = null,
 ): Promise<void> {
   const { rows } = await db.query('UPDATE boards SET last_seq = last_seq + 1 WHERE id = $1 RETURNING last_seq', [boardId]);
   await db.query(
-    'INSERT INTO event_log (board_id, seq, type, card_id, actor_id, data) VALUES ($1, $2, $3, $4, $5, $6)',
-    [boardId, rows[0].last_seq, type, cardId, actorId, JSON.stringify(data)],
+    `INSERT INTO event_log (board_id, seq, type, card_id, actor_id, data, at)
+     VALUES ($1, $2, $3, $4, $5, $6, coalesce($7, clock_timestamp()))`,
+    [boardId, rows[0].last_seq, type, cardId, actorId, JSON.stringify(data), at],
   );
 }
 

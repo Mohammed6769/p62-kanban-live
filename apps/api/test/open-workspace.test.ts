@@ -170,40 +170,89 @@ test('only the Coordinator deletes a column, and only when no unarchived card is
   }
 });
 
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(new Date());
+const plusDays = (days: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(new Date(Date.now() + days * 86_400_000));
+
+async function demoBoard(app: typeof t, token: string) {
+  const board = await app.ok('GET', '/api/board', token);
+  const details = await Promise.all(board.cards.map((c: any) => app.ok('GET', `/api/cards/${c.id}`, token)));
+  return { board, details: details as { card: any; comments: any[]; history: any[] }[] };
+}
+
 test('the demo seed fills an empty board once, with accounts nobody can sign in to', async () => {
   const demo = await startApp({ coordinator: undefined, demo: true });
   try {
     const first = await signup(demo, 'visitor');
     assert.equal(first.body.user.role, 'coordinator', 'demo people are not registered users');
     const token = first.body.token;
-    const board = await demo.ok('GET', '/api/board', token);
-    assert.ok(board.cards.length >= 8 && board.cards.length <= 10, String(board.cards.length));
-    assert.equal(new Set(board.cards.map((c: any) => c.columnId)).size, 5);
-    for (const name of ['Urgent', 'Leasing', 'Fără RAR', 'Export', 'Verificat']) {
-      const label = board.labels.find((l: any) => l.name === name);
-      assert.ok(board.cards.some((c: any) => c.labels.includes(label?.id)), name);
-    }
-    for (const model of ['DAF XF 480', 'Scania R500', 'Volvo FH 500', 'Mercedes-Benz Actros 1848']) {
-      assert.ok(board.cards.some((c: any) => c.title.includes(model)), model);
-    }
-    for (const c of board.cards) {
-      assert.match(c.description, /VIN [A-HJ-NPR-Z0-9]{17}/, c.title);
-      assert.match(c.description, /EUR/, c.title);
-      assert.match(c.description, /[☐☑] /, c.title);
-    }
-    assert.ok(board.cards.filter((c: any) => c.dueDate).length >= 5);
-    const details = await Promise.all(board.cards.map((c: any) => demo.ok('GET', `/api/cards/${c.id}`, token)));
-    assert.ok(details.filter((d) => d.comments.length).length >= 4);
+    const { board, details } = await demoBoard(demo, token);
+    assert.equal(board.cards.length, 40);
+    const perColumn = board.columns.map((col: any) => board.cards.filter((c: any) => c.columnId === col.id).length);
+    assert.ok(perColumn.every((n: number) => n >= 6), perColumn.join());
 
     const people = (await demo.ok('GET', '/api/users', token)).users.filter((u: any) => u.id !== first.body.user.id);
-    assert.ok(people.length >= 2);
-    const hashes = await demo.app.pool.query('SELECT 1 FROM users WHERE password_hash IS NOT NULL');
-    assert.equal(hashes.rowCount, 1);
+    assert.deepEqual(people.map((u: any) => u.username).sort(), ['andrei', 'ioana', 'mihai']);
+    assert.equal((await demo.app.pool.query('SELECT 1 FROM users WHERE password_hash IS NOT NULL')).rowCount, 1);
+    for (const person of people) {
+      const own = board.cards.filter((c: any) => c.assigneeId === person.id).length;
+      assert.ok(own >= 8, `${person.username} has ${own}`);
+    }
+
+    for (const { card } of details) {
+      assert.match(card.description, /VIN [A-HJ-NPR-Z0-9]{17}\b/, card.title);
+      assert.match(card.description, /Minimum price [\d ]+ EUR/, card.title);
+      assert.match(card.description, /^[☐☑] /m, card.title);
+      assert.match(card.title, /20(18|19|20|21|22|23|24)$/, card.title);
+    }
+    const titles = board.cards.map((c: any) => c.title).join('\n');
+    for (const family of [/DAF XF/, /DAF XG/, /Scania R /, /Scania S /, /Volvo FH/, /Volvo FM/, /Actros/, /Arocs/, /MAN TGX/,
+      /Iveco S-Way/, /Renault Trucks T High/, /Krone/, /Schmitz Cargobull/]) assert.match(titles, family);
+
+    for (const name of ['Urgent', 'Leasing', 'Fără RAR', 'Export', 'Verificat']) {
+      const id = board.labels.find((l: any) => l.name === name)?.id;
+      assert.ok(board.cards.filter((c: any) => c.labels.includes(id)).length >= 4, name);
+    }
+    assert.ok(board.cards.some((c: any) => c.labels.length >= 2));
+
+    const open = board.cards.filter((c: any) => !c.deliveredAt);
+    const due = (test: (d: string) => boolean) => open.filter((c: any) => c.dueDate && test(c.dueDate)).length;
+    assert.ok(due((d) => d < today()) >= 5, 'overdue');
+    assert.ok(due((d) => d === today()) >= 1, 'due today');
+    assert.ok(due((d) => d > today() && d <= plusDays(6)) >= 5, 'due this week');
+    assert.ok(due((d) => d > plusDays(7)) >= 5, 'due later');
+
+    const comments = details.reduce((n, d) => n + d.comments.length, 0);
+    assert.ok(comments >= 25 && comments <= 35, `comments ${comments}`);
+    assert.ok(details.flatMap((d) => d.comments).every((c) => /[ăâîșț]|\b(este|are|pentru|clientul)\b/i.test(c.body)));
+    assert.ok(details.filter((d) => d.history.some((e: any) => e.type === 'card.updated')).length >= 10, 'edited cards');
+    assert.ok(details.every((d) => d.history[0].type === 'card.created'));
+    const delivered = details.filter((d) => d.card.deliveredAt);
+    assert.equal(delivered.length, perColumn.at(-1));
+    for (const { history, card } of delivered) {
+      assert.ok(history.length >= 3, card.title);
+      assert.ok(Date.now() - new Date(history[0].at).getTime() > 7 * 86_400_000, 'history is spread over past weeks');
+      assert.ok(history.every((e: any, i: number) => !i || e.at >= history[i - 1].at), 'history is in time order');
+      assert.ok(Date.now() - new Date(card.deliveredAt).getTime() < 30 * 86_400_000, 'not archived by the 30 day job');
+    }
 
     for (const c of board.cards) await demo.ok('DELETE', `/api/cards/${c.id}`, token, { version: c.version });
     const url = (demo.app.pool as any).options.connectionString as string;
     await (await createApp({ databaseUrl: url, port: 0, demo: true })).close();
     assert.deepEqual((await demo.ok('GET', '/api/board', token)).cards, [], 'deleted demo cards stay deleted');
+  } finally {
+    await demo.close();
+  }
+});
+
+test('with a Coordinator, the demo gives them cards of their own and notifies them of reservations', async () => {
+  const demo = await startApp({ demo: true });
+  try {
+    const { board } = await demoBoard(demo, demo.coord);
+    const me = (await demo.ok('GET', '/api/me', demo.coord)).user;
+    const mine = board.cards.filter((c: any) => c.assigneeId === me.id).length;
+    assert.ok(mine >= 6, `coordinator has ${mine}`);
+    const notes = (await demo.ok('GET', '/api/notifications', demo.coord)).notifications;
+    assert.ok(notes.some((n: any) => n.type === 'reserved'));
   } finally {
     await demo.close();
   }
