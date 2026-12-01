@@ -1,0 +1,57 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import pg from 'pg';
+import { ensureCoordinator } from './auth.ts';
+import { migrate } from './db.ts';
+import { createHandler } from './http.ts';
+import { JOB_INTERVAL_MS, runJobs } from './jobs.ts';
+import { createLoginLimit } from './login-limit.ts';
+import { createHub, type Hub } from './ws.ts';
+
+const PRESENCE_TIMEOUT_MS = 25_000;
+
+export type AppOptions = {
+  databaseUrl: string;
+  port: number;
+  coordinator?: { username: string; password: string };
+  /** shortened by tests */
+  presenceTimeoutMs?: number;
+  /** sign-in limit clock, replaced by tests */
+  now?: () => number;
+};
+export type App = { port: number; pool: pg.Pool; runJobs(now: Date): Promise<void>; close(): Promise<void> };
+
+export async function createApp(options: AppOptions): Promise<App> {
+  const pool = new pg.Pool({ connectionString: options.databaseUrl });
+  pool.on('error', (error) => console.error('database connection lost:', error.message));
+  try {
+    await migrate(pool);
+    await ensureCoordinator(pool, options.coordinator);
+  } catch (error) {
+    await pool.end();
+    throw error;
+  }
+
+  let hub: Hub;
+  const server = createServer(createHandler(pool, () => hub, createLoginLimit(options.now)));
+  hub = createHub(server, pool, options.presenceTimeoutMs ?? PRESENCE_TIMEOUT_MS);
+
+  const jobs = async (now: Date) => hub.publish(await runJobs(pool, now));
+  await jobs(new Date());
+  const timer = setInterval(() => jobs(new Date()).catch((error) => console.error('scheduled jobs failed:', error)), JOB_INTERVAL_MS);
+
+  await new Promise<void>((resolve, reject) => server.once('error', reject).listen(options.port, resolve));
+
+  return {
+    port: (server.address() as AddressInfo).port,
+    pool,
+    runJobs: jobs,
+    async close() {
+      clearInterval(timer);
+      await hub.close();
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+      await pool.end();
+    },
+  };
+}

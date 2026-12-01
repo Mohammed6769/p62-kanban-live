@@ -8,7 +8,7 @@
 ## Overview
 Real-time collaborative Kanban application (P62).
 A React/Vite SPA communicates with a Node.js + TypeScript backend via REST API and WebSocket.
-PostgreSQL stores boards, columns, fractional card order, comments, presence/events, and append-only card history.
+PostgreSQL stores boards, columns, fractional card order, comments, notifications and the append-only event log. Presence is held in memory.
 
 ```text
 [React/Vite Browser Client]
@@ -24,30 +24,45 @@ PostgreSQL stores boards, columns, fractional card order, comments, presence/eve
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
-| Frontend SPA | `apps/web` (planned) | Board UI, drag & drop, live presence, conflict UI | Backend API & WebSocket |
-| Backend API + WS | `apps/api` (planned) | Auth, RBAC, REST API, WebSocket sync, conflict check | PostgreSQL |
-| Database | `docker-compose.yml` (planned) | Relational persistence, migrations, real seed data | Backend |
+| Frontend SPA | `apps/web` | Screens DS-001 to DS-007. `src/lib` holds the logic without React; `src/workspace.tsx` holds board state, the live connection and drafts. nginx serves it and proxies `/api` and `/ws` | Backend |
+| Backend API + WS | `apps/api` | Auth, roles, REST, WebSocket sync, presence, conflict checks, scheduled jobs | PostgreSQL |
+| Database | `docker-compose.yml`, `apps/api/migrations` | Persistence, migrations (run at API start), one board with five columns | Backend |
 
 ## Data flow
-1. Client authenticates over HTTPS, loads board state via REST, and opens a WebSocket connection.
-2. Client sends board/card mutations with version/sequence metadata; server checks role (`D-003`) and conflict state, persists to PostgreSQL + append-only history, and broadcasts events.
-3. On reconnect after network loss, client sends last received event cursor and server replays missed board events.
+1. The client signs in over HTTP, loads `GET /api/board` (a snapshot with `lastSeq`) and opens `/ws` with that `lastSeq`.
+2. Every change, from HTTP or WebSocket, goes through `actions.ts` and `write.ts`: one transaction locks the board row, reads the user's role, checks the card version, writes, and appends to `event_log` with the next `seq`.
+3. After the commit each socket sends the logged events after its own cursor. Replay and live delivery are the same code (`ws.ts`).
+4. Every 5 minutes and at start, `jobs.ts` archives cards delivered 30 days ago and sends due-soon notifications.
+5. The web client sends changes over HTTP and receives events, presence and notifications over WebSocket. It applies each event once by `seq`, and never replaces a card with an older version.
+6. Unsaved card edits are kept in `localStorage` per user. On reconnect, only drafts edited offline are sent, and only if the card version is unchanged.
 
 ## State and storage
 | What | Where | Owner | Notes |
 |---|---|---|---|
-| Boards, columns, cards, history | PostgreSQL | Backend | Fractional indexing for card order; append-only history |
+| Boards, columns, cards, comments, users | PostgreSQL | Backend | Fractional position keys use `COLLATE "C"` |
+| Card history and replay | `event_log` | Backend | Append-only by trigger; kept after a card is deleted |
+| Sessions, invites | PostgreSQL | Backend | Only token hashes; passwords are scrypt hashes |
+| Session token and card drafts | Browser `localStorage` | Frontend | Drafts are per user; the token is readable by any script on the page |
+| Presence | Memory | Backend | Assumes **one** API instance, as does live event delivery |
 
 ## Configuration
 | Name | Where set | Used by | Notes |
 |---|---|---|---|
-| `DATABASE_URL` | `.env` | Backend | PostgreSQL connection string |
-| `JWT_SECRET` / `SESSION_SECRET` | `.env` | Backend | Auth signing secret |
+| `POSTGRES_PASSWORD` | `.env` | Compose | |
+| `COORDINATOR_USERNAME`, `COORDINATOR_PASSWORD` | `.env` | Backend | First Coordinator only |
+| `DATABASE_URL`, `PORT` | Compose environment | Backend | |
+| `TEST_DATABASE_URL` | Compose environment or shell | Tests | |
 <!-- names only, never values -->
 
 ## Build, deploy, runtime
-Local services run with `docker compose up` (`D-001`). Stack and commands are tracked in [AGENTS.md](../../AGENTS.md).
+Local services run with `docker compose up` (`D-001`). Node runs the API's TypeScript directly; `tsc` only type-checks. Stack and commands are tracked in [AGENTS.md](../../AGENTS.md).
+
+## Known limitations and deployment notes
+From the PR #1 review (2026-12-01); not fixed yet.
+- **Database role (follow-up, before live deployment):** the API connects as the PostgreSQL superuser that owns the tables, so it could disable the append-only triggers on `event_log`. Run migrations as the owner and the API as a role with only `SELECT` and `INSERT` on `event_log`.
+- **Replay backpressure (follow-up):** WebSocket replay does not wait for slow clients (`ws.ts`, `pump`), so a signed-in client that stops reading can build up server memory.
+- **A proxy in front of nginx (Q-010):** it must not log `/invite/` paths, and it must pass the real client IP, or every user shares one IP in the sign-in limit (C-003). The API must stay unreachable except through the proxy or from localhost.
 
 ## Boundaries
 - Trust boundary: Browser client → Server HTTP/WebSocket (`D-003` enforces role checks server-side; guests cannot mutate).
-- Contracts will be recorded in `docs/agents/CONTRACTS.md` as routes and WebSocket events are designed.
+- The HTTP and WebSocket protocol is C-003 in [CONTRACTS.md](CONTRACTS.md).

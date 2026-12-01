@@ -6,5 +6,31 @@
 <!-- graffino-agentic:end -->
 
 ## Index
+- PATTERN-001 · One write path for every board change · candidate
+- PATTERN-002 · Integration tests on a throwaway database · candidate
+- PATTERN-003 · Web rules live in framework-free modules · candidate
+- PATTERN-004 · Browser tests on a throwaway Compose stack · candidate
 
 ---
+
+## PATTERN-001 · One write path for every board change
+- **Status:** candidate
+- **How:** Register the change in `actions.ts` with a zod schema and run it through `userWrite`; HTTP and WebSocket both call it. Inside, the board is locked, the role is current, and `emit` appends the event. Publish only after the commit.
+- **Example:** `apps/api/src/actions.ts`, `apps/api/src/write.ts`
+- **Confirmed:** 2026-12-01
+
+## PATTERN-002 · Integration tests on a throwaway database
+- **Status:** candidate
+- **How:** Each test file calls `startApp()`: a new PostgreSQL database, a real server on a free port, dropped afterwards. No database mocks.
+- **Example:** `apps/api/test/helpers.ts`
+- **Confirmed:** 2026-12-01
+
+## PATTERN-003 · Web rules live in framework-free modules
+- **Status:** candidate
+- **How:** Put rules (permissions, event application, drafts, sync, filters, ordering, reconnect) in `apps/web/src/lib` with no React import, and test them with `node:test`. Screens call them.
+- **Example:** `apps/web/src/lib/sync.ts`, `apps/web/test/drafts.test.ts`
+
+## PATTERN-004 · Browser tests on a throwaway Compose stack
+- **Status:** candidate
+- **How:** Run Playwright through `docker-compose.e2e.yml`: no published ports, database in memory. Each test creates its own users and cards through the API and finds elements by role and name.
+- **Example:** `docker-compose.e2e.yml`, `apps/web/e2e/helpers.ts`

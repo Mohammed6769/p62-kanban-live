@@ -1,0 +1,58 @@
+# Browser tests on a throwaway stack: no published ports, database in memory.
+#   docker compose -f docker-compose.e2e.yml run --rm --build e2e
+#   docker compose -f docker-compose.e2e.yml down
+name: p62-e2e
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: kanban
+      POSTGRES_DB: kanban
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kanban -d kanban"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile, target: runtime }
+    environment:
+      DATABASE_URL: postgres://kanban@db:5432/kanban
+      COORDINATOR_USERNAME: ${COORDINATOR_USERNAME:?set COORDINATOR_USERNAME in .env}
+      COORDINATOR_PASSWORD: ${COORDINATOR_PASSWORD:?set COORDINATOR_PASSWORD in .env}
+      PORT: "3000"
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  e2e:
+    build: { context: ., dockerfile: apps/web/Dockerfile.e2e }
+    user: "${E2E_UID:-1000}"
+    environment:
+      HOME: /tmp
+      COORDINATOR_USERNAME: ${COORDINATOR_USERNAME}
+      COORDINATOR_PASSWORD: ${COORDINATOR_PASSWORD}
+      E2E_BASE_URL: http://web
+      E2E_OUTPUT: /tmp/results
+      E2E_SCREENS: /screens
+    volumes: [./docs/design/screens:/screens]
+    ipc: host
+    depends_on:
+      web: { condition: service_healthy }

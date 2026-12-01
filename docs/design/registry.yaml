@@ -1,4 +1,61 @@
 # docs/design/registry.yaml — every screen and shared component, by DS- ID.
 # Plans, commits, mocks and board files use the ID (tickets don't). kind: foundation | component | screen
 # status: draft (mock drawn) | approved (confirmed on the board) | implemented | deprecated (never delete an entry)
-designs: []
+# Mock states shared by all: docs/design/mocks/README.md. 
+designs:
+  - id: DS-001
+    kind: screen
+    name: Board
+    status: implemented
+    mock: docs/design/mocks/DS-001.md
+    notes: "columns, cards, presence, column management (Coordinator)"
+    source: apps/web/src/screens/Board.tsx
+    screens: "docs/design/screens/DS-001.{light,dark}[.small].png"
+  - id: DS-002
+    kind: screen
+    name: Card detail
+    status: implemented
+    mock: docs/design/mocks/DS-002.md
+    notes: "create and edit fields, comments with @mentions, card history, presence, archive"
+    source: apps/web/src/screens/CardDetail.tsx
+    screens: "docs/design/screens/DS-002.{light,dark}[.small].png"
+  - id: DS-003
+    kind: screen
+    name: Conflict resolution
+    status: implemented
+    mock: docs/design/mocks/DS-003.md
+    notes: "user draft beside server version; keep one or merge manually"
+    source: apps/web/src/screens/Conflict.tsx
+    screens: "docs/design/screens/DS-003.{light,dark}[.small].png"
+  - id: DS-004
+    kind: screen
+    name: Archived cards
+    status: implemented
+    mock: docs/design/mocks/DS-004.md
+    notes: "list; restore (Coordinator only); read-only for Guests"
+    source: apps/web/src/screens/Archived.tsx
+    screens: "docs/design/screens/DS-004.{light,dark}[.small].png"
+  - id: DS-005
+    kind: screen
+    name: Admin and invites
+    status: implemented
+    mock: docs/design/mocks/DS-005.md
+    notes: "invite users, assign roles (Coordinator)"
+    source: apps/web/src/screens/Admin.tsx
+    screens: "docs/design/screens/DS-005.{light,dark}[.small].png"
+  - id: DS-006
+    kind: component
+    name: Notification bell
+    status: implemented
+    mock: docs/design/mocks/DS-006.md
+    notes: "in-app badge for notifications"
+    source: apps/web/src/components/Bell.tsx
+    screens: "docs/design/screens/DS-006.{light,dark}[.small].png"
+  - id: DS-007
+    kind: screen
+    name: Sign-in and accept invite
+    status: implemented
+    mock: docs/design/mocks/DS-007.md
+    notes: "sign in with username or email and password; set a password through a single-use invite link (D-009)"
+    source: apps/web/src/screens/SignIn.tsx
+    screens: "docs/design/screens/DS-007.{light,dark}[.small].png and DS-007-accept.*"
