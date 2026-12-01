@@ -19,11 +19,14 @@ export async function listComments(db: pg.PoolClient, cardId: string) {
 
 export const commentSchema = z.object({ cardId: id, body: name(10_000) });
 
-export async function addComment({ db, emit, notify }: Write, user: User, input: z.infer<typeof commentSchema>) {
+/** `createdAt` is only for the demo seed; the action schema never passes it. */
+export async function addComment(
+  { db, emit, notify }: Write, user: User, input: z.infer<typeof commentSchema> & { createdAt?: Date },
+) {
   requireNotArchived(await findCard(db, input.cardId));
   const commentId: string = (await db.query(
-    'INSERT INTO comments (card_id, author_id, body) VALUES ($1, $2, $3) RETURNING id',
-    [input.cardId, user.id, input.body])).rows[0].id;
+    'INSERT INTO comments (card_id, author_id, body, created_at) VALUES ($1, $2, $3, coalesce($4, clock_timestamp())) RETURNING id',
+    [input.cardId, user.id, input.body, input.createdAt ?? null])).rows[0].id;
   const names = [...input.body.matchAll(MENTION)].map((m) => m[1]!.toLowerCase());
   const mentioned: string[] = (await db.query(
     `SELECT id FROM users WHERE lower(username) = ANY($1) AND role <> 'guest'`, [names])).rows.map((r) => r.id);

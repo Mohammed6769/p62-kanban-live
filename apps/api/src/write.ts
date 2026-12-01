@@ -11,8 +11,8 @@ export type Write = {
   boardId: string;
   emit(type: string, cardId: string | null, data: unknown): Promise<void>;
   notify(userIds: string[], type: NotificationType, cardId: string): Promise<void>;
-  /** The same transaction, with events recorded for another actor (null is the system). Used by the demo seed. */
-  as(actorId: string | null): Write;
+  /** The same transaction, with events recorded for another actor (null is the system) and time. Used by the demo seed. */
+  as(actorId: string | null, at?: Date): Write;
 };
 
 export type Published = { notifications: (Notification & { userId: string })[] };
@@ -23,9 +23,9 @@ async function boardWrite<T>(
   const published: Published = { notifications: [] };
   const result = await transaction(pool, async (db) => {
     const boardId: string = (await db.query('SELECT id FROM boards FOR UPDATE')).rows[0].id;
-    const writeAs = (actor: string | null): Write => ({
+    const writeAs = (actor: string | null, at?: Date): Write => ({
       db, boardId,
-      emit: (type, cardId, data) => appendEvent(db, boardId, actor, type, cardId, data),
+      emit: (type, cardId, data) => appendEvent(db, boardId, actor, type, cardId, data, at ?? null),
       notify: async (userIds, type, cardId) => {
         published.notifications.push(...await insertNotifications(db, userIds, type, cardId));
       },
