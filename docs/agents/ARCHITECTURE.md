@@ -56,4 +56,4 @@ Local services run with `docker compose up` (`D-001`). Node runs the API's TypeS
 
 ## Boundaries
 - Trust boundary: Browser client → Server HTTP/WebSocket (`D-003` enforces role checks server-side; guests cannot mutate).
-- The HTTP and WebSocket protocol is C-001 in [CONTRACTS.md](CONTRACTS.md).
+- The HTTP and WebSocket protocol is C-002 in [CONTRACTS.md](CONTRACTS.md).

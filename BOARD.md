@@ -12,7 +12,7 @@ Truck trading & fleet sales company. Roles: Coordinator, Member (sales / logisti
 
 ## Workflow rules
 - Only the Coordinator can add, rename or reorder columns.
-- The first four columns are active; "Vândut & Livrat" is final.
+- The first four columns are active; "Vândut & Livrat" is final. Only the Coordinator can move a delivered card back to an active column, after confirming.
 - Cards move freely between active columns. Only the Coordinator can move a card into "Vândut & Livrat".
 - Delivered cards are editable and archivable only by the Coordinator; Members and the Coordinator can comment on them.
 - Archiving: manual by a Coordinator or Member, or automatic 30 days after entering "Vândut & Livrat". Only the Coordinator restores; restored cards return to "Gata de vânzare".

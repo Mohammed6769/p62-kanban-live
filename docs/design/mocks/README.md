@@ -1,4 +1,4 @@
-# Mock conventions (DS-001 to DS-006)
+# Mock conventions (DS-001 to DS-007)
 
 Wireframes show layout and behaviour, not final spacing. Tokens: [DESIGN.md](../DESIGN.md). Terms: [CONTEXT.md](../../../CONTEXT.md).
 
@@ -11,6 +11,8 @@ Wireframes show layout and behaviour, not final spacing. Tokens: [DESIGN.md](../
 | Reconnecting | Banner "Reconnecting…", `--color-info` + icon; missed events replay (D-006); cached edits get a version check (D-008) |
 | Reconnected | "Back online", `--color-success` + icon |
 | Controls | Hover and active: `--duration-fast`. Focus: `--color-focus`, `--size-focus`. Disabled: with a visible or announced reason |
+
+The app needs a connection to open; it does not load offline (Q-017). Drafts are stored per user and survive reload and sign-out.
 
 While offline, only card field editing is available. Other changes are disabled: offline support for them is not defined (Q-008 covers card edits only).
 

@@ -20,7 +20,7 @@ _Avoid_: online badge, status dot
 **Conflict** (noun) — Simultaneous change to the same card by two users, detected by a per-card version check; never resolved by silent last-write-wins.
 _Avoid_: collision, overwrite, race
 
-**Coordinator** (noun) — Role with full access: manages columns, invites users and assigns roles, moves cards into "Vândut & Livrat", alone edits and archives delivered cards and restores archived cards, deletes and archives cards (`Coordonator`).
+**Coordinator** (noun) — Role with full access: manages columns, invites users and assigns roles, moves cards into "Vândut & Livrat" and (after confirming) back to an active column, alone edits and archives delivered cards and restores archived cards, deletes and archives cards (`Coordonator`).
 _Avoid_: admin, owner, manager
 
 **Member** (noun) — Sales or logistics role that creates, edits, comments on, archives, and moves cards between active columns; cannot delete or restore cards, move cards into "Vândut & Livrat", or edit or archive delivered cards; can comment on them (`Membru`).

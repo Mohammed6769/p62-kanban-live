@@ -35,7 +35,7 @@ board or Figma.
    error, success; long text, many items, one item; light and dark.
 5. **Screenshot and compare** (command in AGENTS.md section 2): every changed screen,
    light and dark, at the smallest and largest supported size. Save as
-   `screens/<DS-id>.<light|dark>.png`. Look at each one before you report.
+   `screens/<DS-id>.<light|dark>.png` (smallest size: `<DS-id>.<light|dark>.small.png`). Look at each one before you report.
 6. **Record.** Update `registry.yaml` (new DS- ID, status `implemented`, source
    file). Republish the changed screens to the board. A reusable UI practice becomes
    a `candidate` pattern.
@@ -99,7 +99,7 @@ them; a ticket with UI has a design subtask instead (team addon).
 - Design board: none yet (published from `mocks/`, never pulled)
 - Figma: none (regenerated on request)
 - Token source in code: not created yet (planned in `apps/web/src/styles/tokens.css`)
-- DS-001 to DS-006: Markdown wireframes in `mocks/<DS-id>.md` (user request, 2026-12-01), not HTML; shared states in `mocks/README.md`
+- DS-001 to DS-007: Markdown wireframes in `mocks/<DS-id>.md` (user request, 2026-12-01), not HTML; shared states in `mocks/README.md`
 
 ## Tokens
 - **Status:** approved (2026-12-01, user request)

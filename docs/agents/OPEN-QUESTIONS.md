@@ -21,10 +21,16 @@
 - Q-010 · Which live host do we use?
 - Q-011 · How do users sign in and accept an invitation? · _answered_
 - Q-012 · When is a notification marked read? · _answered_
-- Q-013 · Can a delivered card be moved back to an active column?
+- Q-013 · Can a delivered card be moved back to an active column? · _answered_
 - Q-014 · What are the presence timings? · _answered_
 - Q-015 · When is a date-only due date due, and how often is it checked? · _answered_
 - Q-016 · What password and sign-in protection rules apply?
+- Q-017 · Must the app open while offline? · _answered_
+- Q-018 · Which drafts sync automatically on reconnect? · _answered_
+- Q-019 · When is a card overdue in the filter? · _answered_
+- Q-020 · How do Board filters combine? · _answered_
+- Q-021 · Is there a sign-out control? · _answered_
+- Q-022 · Which accent do columns without a fixed kind use? · _answered_
 
 ---
 
@@ -145,13 +151,13 @@
 - **Confirmed:** 2026-12-01
 
 ## Q-013 · Can a delivered card be moved back to an active column?
-- **Status:** open
-- **Blocks:** moves out of "Vândut & Livrat" (rejected for every role until answered)
+- **Status:** answered
+- **Blocks:** nothing
 - **Who answers:** Mohammed6769
 - **Question:** Can the Coordinator move a delivered card back to an active column? (Restoring an archived card to "Gata de vânzare" is already answered.)
 - **Proposed answer:**
-- **Answer:**
-- **Recorded as:**
+- **Answer:** (2026-12-01) Yes, for the Coordinator only, and the move requires confirmation.
+- **Recorded as:** BOARD.md, CONTEXT.md, docs/design/mocks/DS-001.md, C-002
 - **Confirmed:** 2026-12-01
 
 ## Q-014 · What are the presence timings?
@@ -183,3 +189,62 @@
 - **Answer:**
 - **Recorded as:**
 
+## Q-017 · Must the app open while offline?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769
+- **Question:** Must the app open while offline?
+- **Proposed answer:**
+- **Answer:** (2026-12-01) No. Drafts survive a reload; loading the page needs a connection.
+- **Recorded as:** docs/design/mocks/README.md
+- **Confirmed:** 2026-12-01
+
+## Q-018 · Which drafts sync automatically on reconnect?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769
+- **Question:** Which drafts sync automatically on reconnect?
+- **Proposed answer:**
+- **Answer:** (2026-12-01) Only those edited offline, even if the card is closed, with a notice for conflicts. Drafts edited only online wait for Save.
+- **Recorded as:** docs/design/mocks/DS-002.md
+- **Confirmed:** 2026-12-01
+
+## Q-019 · When is a card overdue in the filter?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769
+- **Question:** When is a card overdue in the filter?
+- **Proposed answer:**
+- **Answer:** (2026-12-01) When its due day has ended in Europe/Bucharest and it is not delivered.
+- **Recorded as:** docs/design/mocks/DS-001.md
+- **Confirmed:** 2026-12-01
+
+## Q-020 · How do Board filters combine?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769
+- **Question:** How do Board filters combine?
+- **Proposed answer:**
+- **Answer:** (2026-12-01) Different filters must all match; any selected label can match. Guests do not see "Mine".
+- **Recorded as:** docs/design/mocks/DS-001.md
+- **Confirmed:** 2026-12-01
+
+## Q-021 · Is there a sign-out control?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769
+- **Question:** Is there a sign-out control?
+- **Proposed answer:**
+- **Answer:** (2026-12-01) Yes, a Board header button. Drafts are stored per user and stay on the device.
+- **Recorded as:** docs/design/mocks/DS-001.md
+- **Confirmed:** 2026-12-01
+
+## Q-022 · Which accent do columns without a fixed kind use?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769
+- **Question:** Which accent do columns without a fixed kind use?
+- **Proposed answer:**
+- **Answer:** (2026-12-01) The first two match their original names; a renamed first or second column and new columns get a neutral color.
+- **Recorded as:** docs/design/mocks/DS-001.md
+- **Confirmed:** 2026-12-01
