@@ -1,0 +1,152 @@
+// Sign-in, invites, sessions and roles (D-009).
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
+import type pg from 'pg';
+import { z } from 'zod';
+import { transaction } from './db.ts';
+import { AppError } from './errors.ts';
+import { requireCoordinator, type User } from './permissions.ts';
+import { id, parse, role, text } from './validate.ts';
+
+const LIFETIME = '168 hours'; // invites and sessions: 7 days
+const derive = promisify(scrypt) as (password: string, salt: Buffer, length: number) => Promise<Buffer>;
+
+const newToken = () => randomBytes(32).toString('base64url');
+export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+
+async function hashPassword(password: string): Promise<string> {
+  const salt = randomBytes(16);
+  return `${salt.toString('hex')}:${(await derive(password, salt, 64)).toString('hex')}`;
+}
+
+async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const [salt, hash] = stored.split(':') as [string, string];
+  return timingSafeEqual(await derive(password, Buffer.from(salt, 'hex'), 64), Buffer.from(hash, 'hex'));
+}
+
+// Compared against when there is no such account, so both cases take the same time.
+const noAccountHash = hashPassword(newToken());
+
+const USER = 'u.id, u.username, u.email, u.role';
+const toUser = (r: any): User => ({ id: r.id, username: r.username, email: r.email, role: r.role });
+
+export async function userById(db: pg.Pool | pg.PoolClient, userId: string): Promise<User | undefined> {
+  const { rows } = await db.query(`SELECT ${USER} FROM users u WHERE id = $1`, [userId]);
+  return rows[0] && toUser(rows[0]);
+}
+
+/** The user behind a live session, with the role as it is now. */
+export async function sessionUser(pool: pg.Pool, tokenHash: string): Promise<User | undefined> {
+  const { rows } = await pool.query(
+    `SELECT ${USER} FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > now()`,
+    [tokenHash]);
+  return rows[0] && toUser(rows[0]);
+}
+
+async function createSession(db: pg.Pool | pg.PoolClient, userId: string): Promise<string> {
+  const token = newToken();
+  await db.query(`INSERT INTO sessions VALUES ($1, $2, now() + interval '${LIFETIME}')`, [hashToken(token), userId]);
+  return token;
+}
+
+const password = text(200).min(1);
+const loginSchema = z.object({ login: text(320), password });
+
+export async function login(pool: pg.Pool, body: unknown) {
+  const input = parse(loginSchema, body);
+  const { rows } = await pool.query(
+    `SELECT ${USER}, u.password_hash FROM users u WHERE lower(u.username) = lower($1) OR lower(u.email) = lower($1)`,
+    [input.login]);
+  const stored: string | null = rows[0]?.password_hash ?? null;
+  const matches = await verifyPassword(input.password, stored ?? await noAccountHash);
+  if (!stored || !matches) throw new AppError('unauthorized', 'Wrong username, email or password.');
+  return { token: await createSession(pool, rows[0].id), user: toUser(rows[0]) };
+}
+
+export async function logout(pool: pg.Pool, tokenHash: string) {
+  await pool.query('DELETE FROM sessions WHERE token_hash = $1', [tokenHash]);
+}
+
+// A username must be addressable as @username.
+export const USERNAME = '[A-Za-z0-9_]+(?:[.-][A-Za-z0-9_]+)*';
+const inviteSchema = z.object({
+  username: z.string().max(50).regex(new RegExp(`^${USERNAME}$`), 'use letters, digits, _ and single . or - between them'),
+  email: z.email().max(320).nullish(),
+  role,
+});
+
+export async function invite(pool: pg.Pool, actorId: string, body: unknown) {
+  return transaction(pool, async (db) => {
+    await db.query('SELECT id FROM boards FOR UPDATE');
+    requireCoordinator((await userById(db, actorId))!);
+    const input = parse(inviteSchema, body);
+    const email = input.email ?? null;
+    const existing = (await db.query('SELECT id, password_hash FROM users WHERE lower(username) = lower($1)', [input.username])).rows[0];
+    if (existing?.password_hash) throw new AppError('invalid', 'This username already has an account.');
+    let userId: string;
+    try {
+      userId = existing
+        ? (await db.query('UPDATE users SET email = $2, role = $3 WHERE id = $1 RETURNING id', [existing.id, email, input.role])).rows[0].id
+        : (await db.query('INSERT INTO users (username, email, role) VALUES ($1, $2, $3) RETURNING id', [input.username, email, input.role])).rows[0].id;
+    } catch (error) {
+      if ((error as { code?: string }).code === '23505') throw new AppError('invalid', 'This email is already used.');
+      throw error;
+    }
+    await db.query('DELETE FROM invites WHERE user_id = $1', [userId]);
+    const token = newToken();
+    const { rows } = await db.query(
+      `INSERT INTO invites (token_hash, user_id, expires_at) VALUES ($1, $2, now() + interval '${LIFETIME}') RETURNING expires_at`,
+      [hashToken(token), userId]);
+    return { user: await userById(db, userId), inviteToken: token, invitePath: `/invite/${token}`, expiresAt: rows[0].expires_at };
+  });
+}
+
+const acceptSchema = z.object({ token: text(200), password });
+
+export async function acceptInvite(pool: pg.Pool, body: unknown) {
+  const input = parse(acceptSchema, body);
+  const passwordHash = await hashPassword(input.password);
+  return transaction(pool, async (db) => {
+    const used = (await db.query(
+      'UPDATE invites SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING user_id',
+      [hashToken(input.token)])).rows[0];
+    if (!used) throw new AppError('unauthorized', 'This invite is not valid. Ask the Coordinator for a new one.');
+    await db.query('UPDATE users SET password_hash = $2 WHERE id = $1', [used.user_id, passwordHash]);
+    return { token: await createSession(db, used.user_id), user: await userById(db, used.user_id) };
+  });
+}
+
+const roleSchema = z.object({ userId: id, role });
+
+export async function changeRole(pool: pg.Pool, actorId: string, body: unknown) {
+  return transaction(pool, async (db) => {
+    await db.query('SELECT id FROM boards FOR UPDATE');
+    requireCoordinator((await userById(db, actorId))!);
+    const input = parse(roleSchema, body);
+    const target = await userById(db, input.userId);
+    if (!target) throw new AppError('not_found', 'This user is not available.');
+    if (target.role === 'coordinator' && input.role !== 'coordinator') {
+      const others = await db.query(
+        `SELECT 1 FROM users WHERE role = 'coordinator' AND password_hash IS NOT NULL AND id <> $1`, [target.id]);
+      if (!others.rowCount) throw new AppError('forbidden', 'The last Coordinator keeps the role.');
+    }
+    await db.query('UPDATE users SET role = $2 WHERE id = $1', [target.id, input.role]);
+    return { user: { ...target, role: input.role } };
+  });
+}
+
+export async function listUsers(pool: pg.Pool, viewer: User) {
+  const { rows } = await pool.query(`SELECT ${USER} FROM users u ORDER BY lower(u.username)`);
+  return { users: rows.map(toUser).map(({ email, ...u }) => (viewer.role === 'coordinator' ? { ...u, email } : u)) };
+}
+
+/** Creates the first Coordinator from the environment. Never changes an existing account. */
+export async function ensureCoordinator(pool: pg.Pool, first?: { username: string; password: string }) {
+  if ((await pool.query(`SELECT 1 FROM users WHERE role = 'coordinator' AND password_hash IS NOT NULL`)).rowCount) return;
+  if (!first?.username || !first.password) {
+    throw new Error('No Coordinator exists: set COORDINATOR_USERNAME and COORDINATOR_PASSWORD in .env');
+  }
+  parse(inviteSchema.pick({ username: true }), first);
+  await pool.query(`INSERT INTO users (username, role, password_hash) VALUES ($1, 'coordinator', $2)`,
+    [first.username, await hashPassword(parse(password, first.password))]);
+}

@@ -33,7 +33,7 @@
 | `card_archived` | 409 | edit, move, comment or archive on an archived card; has `current` |
 | `internal` | 500 | unexpected server error |
 
-**Shapes.** `user` = `{id,username,email,role}`. `card` = `{id,columnId,title,description,assigneeId,dueDate,labels,position,version,archivedAt,deliveredAt}`; `dueDate` is `YYYY-MM-DD` or null; `position` is a fractional key, ordered bytewise. `column` = `{id,name,kind,position}`; `kind` is `ready`, `reserved`, `delivered` or null. `event` = `{seq,type,cardId,actor,at,data}`; `actor` is `{id,username}` or null (system).
+**Shapes.** `user` = `{id,username,email,role}`. `card` = `{id,columnId,title,description,assigneeId,dueDate,labels,position,version,archivedAt,deliveredAt}`; `dueDate` is `YYYY-MM-DD` or null; `position` is a fractional key, ordered bytewise. `column` = `{id,name,kind,position}`; `kind` is `ready`, `reserved`, `delivered` or null. `comment` = `{id,cardId,author:{id,username},body,mentions,createdAt}`; `mentions` is a list of user ids. `event` = `{seq,type,cardId,actor,at,data}`; `actor` is `{id,username}` or null (system).
 
 **HTTP only.**
 | Route | Body → result | Who |

@@ -86,15 +86,19 @@ Node.js (v26) + TypeScript + PostgreSQL (Docker) + React/Vite + WebSocket.
 
 ```bash
 python3 docs/agents/tools/ledger-lint.py   # verify knowledge ledger
-# install: not run (app not scaffolded yet)
-# build: not run (app not scaffolded yet)
-# run: not run (docker compose up — app not scaffolded yet)
-# test: not run (app not scaffolded yet)
-# lint/type-check: not run (app not scaffolded yet)
+npm install                                   # workspaces: apps/api, apps/web
+cp .env.example .env                          # then fill in every value
+docker compose up -d --build --wait           # db, api :3000, web :8081
+npm run typecheck && npm run build
+docker compose run --rm --build test          # type check + API tests against PostgreSQL
+# on the host: TEST_DATABASE_URL=<PostgreSQL URL allowed to create databases> npm test
+# lint: none configured
 # screenshot: not run (see Q-004)
 ```
 
 ## 3. Layout
+- `apps/api` — Node.js API (REST + WebSocket), SQL migrations, tests
+- `apps/web` — React/Vite app (placeholder only)
 - `docs/agents/` — knowledge ledger, architecture, and `ledger-lint.py`
 - `docs/design/` — UI tokens, guardrails, screen registry (`DS-`), mocks, and screenshots
 - `.claude/` — `/plan` and `/build` skills and planner/builder agents
@@ -110,7 +114,7 @@ python3 docs/agents/tools/ledger-lint.py   # verify knowledge ledger
 
 ## 6. Definition of done
 - `python3 docs/agents/tools/ledger-lint.py` passes.
-- Automated test suite passes (once scaffolded; tests written first).
-- Build and TypeScript type-check pass (once scaffolded).
+- Automated test suite passes (tests written first).
+- Build and TypeScript type-check pass.
 - UI changes include light and dark screenshots compared with `docs/design/DESIGN.md`.
 - New practices recorded as candidate patterns; open points recorded as `Q-` entries.

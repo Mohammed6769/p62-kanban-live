@@ -61,3 +61,22 @@ test('a socket that never says hello is closed', async () => {
   await ws.open();
   assert.equal(await ws.closed, 4408);
 });
+
+test('a client that leaves while hello or replay is still running does not stay present', async () => {
+  const { Client } = await import('./helpers.ts');
+  const leaver = await t.user('leaver', 'member');
+  const observer = await t.connect(t.coord);
+  observer.keepAlive(150);
+  for (const delayMs of [0, 1, 2, 3, 4, 5, 6, 8, 10, 12]) {
+    const ws = new Client(t.base.replace('http', 'ws') + '/ws');
+    await ws.open();
+    ws.send({ type: 'hello', token: leaver.token, lastSeq: 0 });
+    await new Promise((r) => setTimeout(r, delayMs));
+    ws.close();
+    await ws.closed;
+  }
+  await new Promise((r) => setTimeout(r, 800));
+  const fresh = await t.connect(t.coord);
+  const seen = await fresh.next((m) => m.type === 'presence');
+  assert.ok(!seen.users.some((u: any) => u.username === 'leaver'), names(seen));
+});

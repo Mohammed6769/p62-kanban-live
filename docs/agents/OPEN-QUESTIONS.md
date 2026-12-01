@@ -24,6 +24,7 @@
 - Q-013 · Can a delivered card be moved back to an active column?
 - Q-014 · What are the presence timings? · _answered_
 - Q-015 · When is a date-only due date due, and how often is it checked? · _answered_
+- Q-016 · What password and sign-in protection rules apply?
 
 ---
 
@@ -172,3 +173,13 @@
 - **Answer:** (2026-12-01) End of the due day, Europe/Bucharest. The due-soon notification is sent once per card and due date. Checks run every 5 minutes. Automatic 30-day archiving and due-soon notifications are in scope and share that check.
 - **Recorded as:** this entry
 - **Confirmed:** 2026-12-01
+
+## Q-016 · What password and sign-in protection rules apply?
+- **Status:** open
+- **Blocks:** password strength rules and sign-in rate limiting; to be answered before live deployment
+- **Who answers:** Mohammed6769
+- **Question:** Is there a minimum password length or other rule, and should failed sign-ins be limited? Today any password of 1 to 200 characters is accepted and attempts are not limited.
+- **Proposed answer:**
+- **Answer:**
+- **Recorded as:**
+
