@@ -1,7 +1,7 @@
 # docs/design/registry.yaml — every screen and shared component, by DS- ID.
 # Plans, commits, mocks and board files use the ID (tickets don't). kind: foundation | component | screen
 # status: draft (mock drawn) | approved (confirmed on the board) | implemented | deprecated (never delete an entry)
-# Mock states shared by all: docs/design/mocks/README.md. Sign-in and invite delivery wait on Q-011.
+# Mock states shared by all: docs/design/mocks/README.md. Sign-in and accept-invite screens (D-009) have no mock yet.
 designs:
   - id: DS-001
     kind: screen

@@ -19,6 +19,7 @@
 - **Status:** approved
 - **Interface:** below. Consumer: `apps/web` (placeholder; uses none of it yet).
 - **Evidence:** `apps/api/src/http.ts`, `apps/api/src/ws.ts`, `apps/api/test/`; approved by the user 2026-12-01, with D-009.
+- **Confirmed:** 2026-12-01
 
 **Common.** JSON. HTTP auth is `Authorization: Bearer <token>`. Roles are `coordinator`, `member`, `guest`, read from the database on every request. Errors are `{error:{code,message,current?}}`; `current` is the server card.
 
