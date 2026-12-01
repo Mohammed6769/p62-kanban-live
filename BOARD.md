@@ -14,10 +14,11 @@ Truck trading & fleet sales company. Roles: Coordinator, Member (sales / logisti
 - Only the Coordinator can add, rename or reorder columns.
 - The first four columns are active; "Vândut & Livrat" is final.
 - Cards move freely between active columns. Only the Coordinator can move a card into "Vândut & Livrat".
-- Delivered cards are editable only by the Coordinator.
+- Delivered cards are editable and archivable only by the Coordinator; Members and the Coordinator can comment on them.
 - Archiving: manual by a Coordinator or Member, or automatic 30 days after entering "Vândut & Livrat". Only the Coordinator restores; restored cards return to "Gata de vânzare".
 - Concurrent moves of the same card are rejected with a clear message.
 - Unsaved card edits are cached in localStorage and conflict-checked on reconnect.
+- Notifications are marked read one at a time on click, or all with "Mark all read".
 - In-app badge / bell: an @mention notifies the mentioned user (Guests cannot be mentioned); a card entering "Rezervat / Negociere" notifies the Coordinator; a due date within 48 hours notifies the assignee and the Coordinator.
 
 ## Cards
@@ -33,5 +34,5 @@ Truck trading & fleet sales company. Roles: Coordinator, Member (sales / logisti
 | Role | Permissions |
 |---|---|
 | Coordinator | Full access; manages columns; invites users and assigns roles; moves cards into "Vândut & Livrat"; edits delivered cards; deletes, archives and restores cards |
-| Member | Creates, edits, comments on and archives cards; moves them between active columns; cannot delete or restore cards, move into "Vândut & Livrat" or edit delivered cards |
+| Member | Creates, edits, comments on and archives cards (on delivered cards: comments only); moves them between active columns; cannot delete or restore cards, move into "Vândut & Livrat" or edit delivered cards |
 | Guest | Read-only: views board, description and price, comments, history, archived cards and presence; cannot edit, move, comment or be @mentioned |

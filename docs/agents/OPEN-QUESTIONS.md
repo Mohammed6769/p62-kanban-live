@@ -17,10 +17,13 @@
 - Q-006 · When exactly is a card archived? · _answered_
 - Q-007 · Who gets each notification, and when is a due date "near"? · _answered_
 - Q-008 · How far does offline support go? · _answered_
-- Q-009 · What can happen to a card after it is in "Vândut & Livrat"?
+- Q-009 · What can happen to a card after it is in "Vândut & Livrat"? · _answered_
 - Q-010 · Which live host do we use?
-- Q-011 · How do users sign in and accept an invitation?
-- Q-012 · When is a notification marked read?
+- Q-011 · How do users sign in and accept an invitation? · _answered_
+- Q-012 · When is a notification marked read? · _answered_
+- Q-013 · Can a delivered card be moved back to an active column?
+- Q-014 · What are the presence timings? · _answered_
+- Q-015 · When is a date-only due date due, and how often is it checked? · _answered_
 
 ---
 
@@ -31,6 +34,7 @@
 - **Proposed answer:**
 - **Answer:** (2026-12-01) Truck trading & fleet sales company, previously on Excel + WhatsApp. Five columns, in order: see BOARD.md. Only the Coordinator adds, renames or reorders them.
 - **Recorded as:** BOARD.md, INTERVIEW.md
+- **Confirmed:** 2026-12-01
 
 ## Q-002 · Which simultaneous-edit conflict resolution rule does the team want?
 - **Status:** answered
@@ -39,6 +43,7 @@
 - **Proposed answer:**
 - **Answer:** (2026-12-01) No silent last-write-wins. Version check; the second save raises a conflict alert that keeps the user's draft beside the server version, to choose one or merge manually. Concurrent moves of one card are rejected with a clear message. Offline edits are cached and conflict-checked on reconnect. One version per card.
 - **Recorded as:** INTERVIEW.md; D-008
+- **Confirmed:** 2026-12-01
 
 ## Q-003 · What exact permissions do Coordinator, Member, and Guest have per action?
 - **Status:** answered
@@ -47,6 +52,7 @@
 - **Proposed answer:**
 - **Answer:** (2026-12-01) With the role summaries in BOARD.md: Members can comment and archive. Only the Coordinator restores cards. Guests see history and archived cards (read-only), and the description including price. The Coordinator invites users and assigns roles on an admin / invite screen.
 - **Recorded as:** BOARD.md, CONTEXT.md
+- **Confirmed:** 2026-12-01
 
 ## Q-004 · Which HTTPS hosting provider and UI screenshot command will we use?
 - **Status:** answered
@@ -55,6 +61,7 @@
 - **Proposed answer:**
 - **Answer:** (2026-12-01) Local Docker Compose for development; a standard Linux VPS, Render or Railway for live deploy; headless Playwright for screenshots. The choice of live host is Q-010.
 - **Recorded as:** D-001; this entry (screenshot command not scaffolded yet)
+- **Confirmed:** 2026-12-01
 
 ## Q-005 · How do card moves and the "Vândut & Livrat" approval work?
 - **Status:** answered
@@ -64,6 +71,7 @@
 - **Proposed answer:**
 - **Answer:** (2026-12-01) The first four columns are active; "Vândut & Livrat" is final. Cards move freely between active columns. Moving into "Vândut & Livrat" requires the Coordinator role. Delivered cards stay editable only by the Coordinator.
 - **Recorded as:** BOARD.md, CONTEXT.md
+- **Confirmed:** 2026-12-01
 
 ## Q-006 · When exactly is a card archived?
 - **Status:** answered
@@ -73,6 +81,7 @@
 - **Proposed answer:**
 - **Answer:** (2026-12-01) Archiving is manual by a Coordinator or Member, or automatic 30 days after a card enters "Vândut & Livrat". Restored cards return to "Gata de vânzare".
 - **Recorded as:** BOARD.md, CONTEXT.md
+- **Confirmed:** 2026-12-01
 
 ## Q-007 · Who gets each notification, and when is a due date "near"?
 - **Status:** answered
@@ -82,6 +91,7 @@
 - **Proposed answer:**
 - **Answer:** (2026-12-01) An @mention notifies the mentioned user. A card entering "Rezervat / Negociere" notifies the Coordinator. A due date is near within 48 hours and notifies the assignee and the Coordinator.
 - **Recorded as:** BOARD.md
+- **Confirmed:** 2026-12-01
 
 ## Q-008 · How far does offline support go?
 - **Status:** answered
@@ -91,15 +101,17 @@
 - **Proposed answer:**
 - **Answer:** (2026-12-01) Unsaved card edits are cached in localStorage, survive a reload, and are conflict-checked and synced on reconnect.
 - **Recorded as:** BOARD.md; D-008
+- **Confirmed:** 2026-12-01
 
 ## Q-009 · What can happen to a card after it is in "Vândut & Livrat"?
-- **Status:** open
-- **Blocks:** Member actions on delivered cards; moves out of the final column
+- **Status:** answered
+- **Blocks:** nothing
 - **Who answers:** Mohammed6769
 - **Question:** Can a Member comment on or manually archive a delivered card? Can the Coordinator move it back to an active column? (Restoring an archived card to "Gata de vânzare" is already answered.)
 - **Proposed answer:**
-- **Answer:**
-- **Recorded as:**
+- **Answer:** (2026-12-01) Delivered cards ("Vândut & Livrat") allow comments by Members and the Coordinator; archiving and editing delivered cards is Coordinator-only.
+- **Recorded as:** BOARD.md, CONTEXT.md; moves out of the final column are Q-013
+- **Confirmed:** 2026-12-01
 
 ## Q-010 · Which live host do we use?
 - **Status:** open
@@ -109,21 +121,54 @@
 - **Proposed answer:**
 - **Answer:**
 - **Recorded as:**
+- **Confirmed:** 2026-12-01
 
 ## Q-011 · How do users sign in and accept an invitation?
-- **Status:** open
-- **Blocks:** Authentication, sign-in screen, invite delivery
+- **Status:** answered
+- **Blocks:** nothing
 - **Who answers:** Mohammed6769
 - **Question:** How is an invitation delivered and accepted, how do users sign in, and how is the first Coordinator created?
 - **Proposed answer:**
-- **Answer:**
-- **Recorded as:**
+- **Answer:** (2026-12-01) Simple email/username + role login with a session token, plus a Coordinator invite link/form that creates a user with the assigned role, so multi-user roles are easy to test locally and live.
+- **Recorded as:** this entry
+- **Confirmed:** 2026-12-01
 
 ## Q-012 · When is a notification marked read?
-- **Status:** open
-- **Blocks:** Notification badge count and read state
+- **Status:** answered
+- **Blocks:** nothing
 - **Who answers:** Mohammed6769
 - **Question:** Does the badge clear when the bell is opened, when an item is selected, or by an explicit action?
 - **Proposed answer:**
+- **Answer:** (2026-12-01) Notifications are marked read individually on click, or with a "Mark all read" button.
+- **Recorded as:** BOARD.md
+- **Confirmed:** 2026-12-01
+
+## Q-013 · Can a delivered card be moved back to an active column?
+- **Status:** open
+- **Blocks:** moves out of "Vândut & Livrat" (rejected for every role until answered)
+- **Who answers:** Mohammed6769
+- **Question:** Can the Coordinator move a delivered card back to an active column? (Restoring an archived card to "Gata de vânzare" is already answered.)
+- **Proposed answer:**
 - **Answer:**
 - **Recorded as:**
+- **Confirmed:** 2026-12-01
+
+## Q-014 · What are the presence timings?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769
+- **Question:** Heartbeat interval and presence timeout?
+- **Proposed answer:**
+- **Answer:** (2026-12-01) Heartbeat every 10 s; timeout after 25 s.
+- **Recorded as:** this entry
+- **Confirmed:** 2026-12-01
+
+## Q-015 · When is a date-only due date due, and how often is it checked?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769
+- **Question:** Deadline time, time zone, repeat rule and check interval; are the automatic jobs in the backend scope?
+- **Proposed answer:**
+- **Answer:** (2026-12-01) End of the due day, Europe/Bucharest. The due-soon notification is sent once per card and due date. Checks run every 5 minutes. Automatic 30-day archiving and due-soon notifications are in scope and share that check.
+- **Recorded as:** this entry
+- **Confirmed:** 2026-12-01
