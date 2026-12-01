@@ -23,7 +23,7 @@
 - **Asked:** close Q-013, add DS-007, plan the frontend, then build it with tests first.
 - **Decided by the user:** only the Coordinator moves a delivered card out, after confirming (Q-013, C-002); the plan's DS-001 additions (filters, move-out confirmation, Move up and down); the app does not open offline (Q-017); only offline edits sync automatically (Q-018); what overdue means and how filters combine (Q-019, Q-020); a sign-out button (Q-021); column accents (Q-022). DS-007 was marked approved before its mock was written.
 - **Produced:** the React web app, the Q-013 backend rule, web unit tests, Playwright tests and screenshots in Docker.
-- **Checks:** the new API test failed on the old rule before the fix; the first 36 web unit tests failed against stubs, and the first browser run failed against the placeholder page (24 failed, 3 not run). Final run: API 49/49, web unit 39/39, browser 30/30 in Docker (27 planned tests and 3 added to cover offline states and a live role change); type check, build and ledger lint passed.
+- **Checks:** the new API test failed on the old rule before the fix; the first web unit run failed against stubs (36 of 36 reported entries; `conflict.test.ts` failed while loading, so its 4 tests counted as one), and the first browser run failed against the placeholder page (24 failed, 3 not run). Final run: API 49/49, web unit 39/39, browser 30/30 in Docker (27 planned tests and 3 added to cover offline states and a live role change); type check, build and ledger lint passed.
 - **Mistakes found and fixed:**
   - A drop position was counted with the moved card still in the list (caught by a unit test).
   - The Admin "Role" select had no clean accessible name (caught by a browser test).
