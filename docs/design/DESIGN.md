@@ -102,7 +102,7 @@ them; a ticket with UI has a design subtask instead (team addon).
 - DS-001 to DS-007: Markdown wireframes in `mocks/<DS-id>.md` (user request, 2026-12-01), not HTML; shared states in `mocks/README.md`
 
 ## Tokens
-- **Status:** approved (2026-12-01, user request)
+- **Status:** approved (2026-12-01, user request; label colors became a fixed set of eight for user-managed labels, approved the same day)
 
 Column and label colors always appear with the name as text. Column accents are never used as text color.
 Contrast (computed): listed text pairs ≥ 4.5:1; control borders, focus ring and column accents ≥ 3:1 on `bg`, `surface` and `surface-raised`, in both themes.
@@ -130,14 +130,22 @@ Theme follows `prefers-color-scheme`.
 | `--color-column-gata` | `#0b7285` | `#55c7da` | accent bar and icon: "Gata de vânzare" |
 | `--color-column-rezervat` | `#b0447a` | `#f08cbc` | accent bar and icon: "Rezervat / Negociere" |
 | `--color-column-livrat` | `#2b7a3d` | `#6fd196` | accent bar and icon: "Vândut & Livrat" |
-| `--color-label-urgent-bg` | `#fde7e5` | `#4a1c19` | "Urgent" background |
-| `--color-label-urgent-text` | `#8c1d18` | `#ffc2bc` | "Urgent" text |
-| `--color-label-leasing-bg` | `#e4edfd` | `#172c4f` | "Leasing" background |
-| `--color-label-leasing-text` | `#17488f` | `#bcd4ff` | "Leasing" text |
-| `--color-label-fara-rar-bg` | `#fcefd2` | `#433008` | "Fără RAR" background |
-| `--color-label-fara-rar-text` | `#6b4300` | `#ffd98a` | "Fără RAR" text |
-| `--color-label-export-bg` | `#e0f3e8` | `#123a25` | "Export" background |
-| `--color-label-export-text` | `#12552f` | `#aee8c5` | "Export" text |
+| `--color-label-red-bg` | `#fde7e5` | `#4a1c19` | label color "Red" background |
+| `--color-label-red-text` | `#8c1d18` | `#ffc2bc` | label color "Red" text |
+| `--color-label-blue-bg` | `#e4edfd` | `#172c4f` | label color "Blue" background |
+| `--color-label-blue-text` | `#17488f` | `#bcd4ff` | label color "Blue" text |
+| `--color-label-amber-bg` | `#fcefd2` | `#433008` | label color "Amber" background |
+| `--color-label-amber-text` | `#6b4300` | `#ffd98a` | label color "Amber" text |
+| `--color-label-green-bg` | `#e0f3e8` | `#123a25` | label color "Green" background |
+| `--color-label-green-text` | `#12552f` | `#aee8c5` | label color "Green" text |
+| `--color-label-purple-bg` | `#eee8fc` | `#2f2352` | label color "Purple" background |
+| `--color-label-purple-text` | `#4b2c96` | `#d6c8ff` | label color "Purple" text |
+| `--color-label-teal-bg` | `#dcf2f4` | `#0d393f` | label color "Teal" background |
+| `--color-label-teal-text` | `#0b5560` | `#a9e6ee` | label color "Teal" text |
+| `--color-label-pink-bg` | `#fce6f0` | `#461b31` | label color "Pink" background |
+| `--color-label-pink-text` | `#8a1f54` | `#ffc2dd` | label color "Pink" text |
+| `--color-label-gray-bg` | `#e9ebee` | `#33373d` | label color "Gray" background |
+| `--color-label-gray-text` | `#363b43` | `#dfe3e8` | label color "Gray" text |
 
 ### Typography
 | Token | Family | Size / line height | Weight | Use |

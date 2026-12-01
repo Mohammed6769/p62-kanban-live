@@ -78,6 +78,10 @@ export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, c
   const drafts = useMemo(() => createDraftStore(localStorage, user.id), [user.id]);
   const draftList = useSyncExternalStore(drafts.subscribe, drafts.all);
 
+  useEffect(() => {
+    if (board) drafts.pruneLabels(board.labels.map((l) => l.id));
+  }, [board?.labels, drafts]);
+
   const update = useCallback((change: (state: BoardState) => BoardState) => {
     if (!boardRef.current) return;
     boardRef.current = change(boardRef.current);
@@ -230,7 +234,7 @@ export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, c
       {confirming && (
         <Confirm
           title="Move card"
-          message="Move this card out of Vândut & Livrat? It will no longer count as delivered."
+          message={`Move this card out of ${board?.columns.find((c) => c.id === confirming.card.columnId)?.name}? It will no longer count as delivered.`}
           action="Move card"
           disabled={status !== 'online'}
           onCancel={() => setConfirming(null)}

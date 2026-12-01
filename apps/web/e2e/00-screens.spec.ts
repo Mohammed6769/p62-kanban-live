@@ -48,6 +48,9 @@ for (const theme of ['light', 'dark'] as const) {
       await signedOut.goto('/');
       await expect(signedOut.getByRole('heading', { name: 'Sign in' })).toBeVisible();
       await shoot(signedOut, 'DS-007');
+      await signedOut.getByRole('link', { name: 'Create an account' }).click();
+      await expect(signedOut.getByRole('heading', { name: 'Sign up' })).toBeVisible();
+      await shoot(signedOut, 'DS-007-signup');
       await signedOut.goto('/invite/not-a-real-token');
       await signedOut.getByLabel('New password').fill(PASSWORD);
       await signedOut.getByRole('button', { name: 'Set password and sign in' }).click();
@@ -64,6 +67,11 @@ for (const theme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: /^Notifications/ }).click();
       await expect(page.getByRole('region', { name: 'Notifications' })).toContainText('You were mentioned');
       await shoot(page, 'DS-006');
+      await page.keyboard.press('Escape');
+
+      await page.getByRole('button', { name: 'Manage labels' }).click();
+      await expect(dialog(page, 'Board labels')).toBeVisible();
+      await shoot(page, 'DS-001-labels');
       await page.keyboard.press('Escape');
 
       const box = await openCard(page, data.main.title);

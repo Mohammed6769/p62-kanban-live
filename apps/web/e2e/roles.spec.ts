@@ -1,6 +1,6 @@
 import { apiMove, CHECK, PREP, SOLD, api, cardIn, column, dialog, expect, makeCard, makeUser, openCard, test } from './helpers.ts';
 
-const CHANGE_BUTTONS = /Add card|Add column|Column menu|Move to…|Drag card|Save|Discard|Archive card|Delete card|Add comment|Create card|Restore|Mark all read|Invite|Review conflict/;
+const CHANGE_BUTTONS = /Add card|Add column|Column menu|Move to…|Drag card|Save|Discard|Archive card|Delete card|Add comment|Create card|Restore|Mark all read|Invite|Review conflict|Manage labels|Delete column/;
 
 test('a Guest sees a strictly read-only UI', async ({ openAs }) => {
   const coordinator = await makeUser('coordinator');
@@ -11,7 +11,7 @@ test('a Guest sees a strictly read-only UI', async ({ openAs }) => {
   await expect(cardIn(page, card.title)).toBeVisible();
   await expect(page.getByRole('button', { name: CHANGE_BUTTONS })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Notifications/ })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Admin|Invite/ })).toHaveCount(0);
   await expect(page.getByLabel('Mine')).toHaveCount(0);
 
   const box = await openCard(page, card.title);

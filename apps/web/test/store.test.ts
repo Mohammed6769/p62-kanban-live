@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { applyCard, applyEvent, fromSnapshot } from '../src/lib/store.ts';
 import { card, columns, event } from './fixtures.ts';
 
-const start = () => fromSnapshot({ board: { id: 'b', name: 'Board', lastSeq: 5 }, columns, cards: [card()] });
+const start = () => fromSnapshot({ board: { id: 'b', name: 'Board', lastSeq: 5 }, columns, cards: [card()], labels: [] });
 
 test('an event is applied once, by sequence number', () => {
   const moved = event(6, 'card.moved', { card: card({ columnId: 'ready', version: 2 }), fromColumnId: 'check' });

@@ -9,7 +9,7 @@ import { Dialog, ErrorBlock } from '../components/ui.tsx';
 const EMPTY: CardFields = { title: '', description: '', assigneeId: null, dueDate: null, labels: [] };
 
 export function NewCard({ columnId, onClose }: { columnId: string; onClose(): void }) {
-  const { api, users, online, unsent, applyReply } = useWorkspace();
+  const { api, board, users, online, unsent, applyReply } = useWorkspace();
   const key = `new:${columnId}`;
   const [values, setValues] = useState(() => (unsent.get(key) as CardFields) ?? EMPTY);
   const [busy, setBusy] = useState(false);
@@ -18,7 +18,8 @@ export function NewCard({ columnId, onClose }: { columnId: string; onClose(): vo
     setBusy(true);
     setFailure('');
     try {
-      const { card } = await api<{ card: Card }>('POST', '/api/cards', { columnId, ...values });
+      const labels = values.labels.filter((id) => board?.labels.some((l) => l.id === id));
+      const { card } = await api<{ card: Card }>('POST', '/api/cards', { columnId, ...values, labels });
       unsent.delete(key);
       applyReply(card);
       onClose();

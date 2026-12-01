@@ -83,6 +83,10 @@ export function createHandler(pool: pg.Pool, hub: () => Hub, loginLimit: LoginLi
     change('POST', '/api/columns', 'column.create'),
     change('PATCH', '/api/columns/:id', 'column.rename', 'columnId'),
     change('POST', '/api/columns/:id/move', 'column.move', 'columnId'),
+    change('DELETE', '/api/columns/:id', 'column.delete', 'columnId'),
+    change('POST', '/api/labels', 'label.create'),
+    change('PATCH', '/api/labels/:id', 'label.update', 'labelId'),
+    change('DELETE', '/api/labels/:id', 'label.delete', 'labelId'),
     change('POST', '/api/notifications/read-all', 'notification.readAll'),
     change('POST', '/api/notifications/:id/read', 'notification.read', 'notificationId'),
   ];
@@ -95,6 +99,7 @@ export function createHandler(pool: pg.Pool, hub: () => Hub, loginLimit: LoginLi
       return { body: { ok: true } };
     }
     if (method === 'POST' && pathname === '/api/auth/login') return { body: await auth.login(pool, loginLimit, clientIp(req), await readBody(req)) };
+    if (method === 'POST' && pathname === '/api/auth/signup') return { status: 201, body: await auth.signup(pool, await readBody(req)) };
     if (method === 'POST' && pathname === '/api/invites/accept') return { body: await auth.acceptInvite(pool, await readBody(req)) };
 
     const token = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1];

@@ -4,6 +4,8 @@
 Truck trading & fleet sales company. Roles: Coordinator, Member (sales / logistics), Guest (accountant / leasing partner).
 
 ## Columns
+A new board starts with these five. The Coordinator can rename, move or delete them (see Workflow rules).
+
 1. De verificat / Achiziție
 2. În pregătire / Service & Acte
 3. Gata de vânzare
@@ -11,7 +13,7 @@ Truck trading & fleet sales company. Roles: Coordinator, Member (sales / logisti
 5. Vândut & Livrat
 
 ## Workflow rules
-- Only the Coordinator can add, rename or reorder columns.
+- Only the Coordinator can add, rename, reorder or delete columns. A column must have no unarchived cards before it is deleted, and one non-delivered column always stays. A deleted column's rules stop applying; without "Gata de vânzare", restored cards go to the first non-delivered column.
 - The first four columns are active; "Vândut & Livrat" is final. Only the Coordinator can move a delivered card back to an active column, after confirming.
 - Cards move freely between active columns. Only the Coordinator can move a card into "Vândut & Livrat".
 - Delivered cards are editable and archivable only by the Coordinator; Members and the Coordinator can comment on them.
@@ -28,11 +30,14 @@ Truck trading & fleet sales company. Roles: Coordinator, Member (sales / logisti
 | Description | km, specs, minimum price |
 | Assignee | sales agent |
 | Due date | documents / delivery |
-| Labels | "Urgent", "Leasing", "Fără RAR", "Export" |
+| Labels | Board labels. A new board starts with "Urgent", "Leasing", "Fără RAR", "Export"; the demo data adds "Verificat". Coordinator and Member create, rename and recolor them; only the Coordinator deletes them |
+
+## Accounts
+Anyone can sign up, or accept an invite link. Sign-ups are Members, except the very first one when no Coordinator is set in `.env`. The Coordinator can invite any role; a Member can invite Members and Guests.
 
 ## Roles and permissions
 | Role | Permissions |
 |---|---|
-| Coordinator | Full access; manages columns; invites users and assigns roles; moves cards into "Vândut & Livrat"; edits delivered cards; deletes, archives and restores cards |
-| Member | Creates, edits, comments on and archives cards (on delivered cards: comments only); moves them between active columns; cannot delete or restore cards, move into "Vândut & Livrat" or edit delivered cards |
+| Coordinator | Full access; manages columns; invites users and assigns roles; deletes labels; moves cards into "Vândut & Livrat"; edits delivered cards; deletes, archives and restores cards |
+| Member | Invites Members and Guests; creates, renames and recolors labels; creates, edits, comments on and archives cards (on delivered cards: comments only); moves them between active columns; cannot delete or restore cards, move into "Vândut & Livrat" or edit delivered cards |
 | Guest | Read-only: views board, description and price, comments, history, archived cards and presence; cannot edit, move, comment or be @mentioned |

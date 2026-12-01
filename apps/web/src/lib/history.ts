@@ -1,4 +1,4 @@
-import type { BoardEvent, Column, User } from './types.ts';
+import type { BoardEvent, Column, Label, User } from './types.ts';
 
 export const FIELD_NAMES: Record<string, string> = {
   title: 'Title', description: 'Description', assigneeId: 'Assignee', dueDate: 'Due date', labels: 'Labels',
@@ -6,10 +6,11 @@ export const FIELD_NAMES: Record<string, string> = {
 
 type Context = { columns: Column[]; users: Pick<User, 'id' | 'username'>[] };
 
-export function formatValue(field: string, value: unknown, users: Context['users']): string {
+/** Labels are ids on a card and names in history; a name is shown as it is. */
+export function formatValue(field: string, value: unknown, users: Context['users'], labels: Label[] = []): string {
   if (value === null || value === '' || (Array.isArray(value) && !value.length)) return 'none';
   if (field === 'assigneeId') return users.find((u) => u.id === value)?.username ?? 'unknown user';
-  return Array.isArray(value) ? value.join(', ') : String(value);
+  return Array.isArray(value) ? value.map((v) => labels.find((l) => l.id === v)?.name ?? v).join(', ') : String(value);
 }
 
 export function describeEvent(event: BoardEvent, { columns, users }: Context): string {
@@ -22,9 +23,10 @@ export function describeEvent(event: BoardEvent, { columns, users }: Context): s
     case 'comment.added': return 'added a comment';
     case 'card.moved': {
       const to = event.data.card.columnId;
+      const toName = event.data.toColumnName ?? columnName(to);
       return to === event.data.fromColumnId
-        ? `reordered the card in ${columnName(to)}`
-        : `moved the card from ${columnName(event.data.fromColumnId)} to ${columnName(to)}`;
+        ? `reordered the card in ${toName}`
+        : `moved the card from ${event.data.fromColumnName ?? columnName(event.data.fromColumnId)} to ${toName}`;
     }
     case 'card.updated': {
       const changes = Object.entries(event.data.changes as Record<string, { from: unknown; to: unknown }>);

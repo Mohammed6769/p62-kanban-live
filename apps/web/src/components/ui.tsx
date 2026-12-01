@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import type { Present } from '../lib/types.ts';
+import type { Label, Present } from '../lib/types.ts';
 
 const ICONS = {
   alert: 'M12 3 2 20h20L12 3Zm0 6v5m0 3v.5',
@@ -145,20 +145,15 @@ export function Avatars({ people, label }: { people: Present[]; label: string })
   return (
     <ul className="avatars" aria-label={label}>
       {people.map((p) => (
-        <li key={p.id} className="avatar" aria-label={p.username} title={p.username}>
-          <span aria-hidden="true">{p.username.slice(0, 2)}</span>
+        <li key={p.id} className="avatar" aria-label={p.displayName} title={p.displayName}>
+          <span aria-hidden="true">{p.displayName.slice(0, 2)}</span>
         </li>
       ))}
     </ul>
   );
 }
 
-const LABEL_CLASS: Record<string, string> = { Urgent: 'urgent', Leasing: 'leasing', 'Fără RAR': 'fara-rar', Export: 'export' };
-
-export function Labels({ labels }: { labels: string[] }) {
-  if (!labels.length) return null;
-  return <span className="row">{labels.map((l) => <span key={l} className={`label label-${LABEL_CLASS[l]}`}>{l}</span>)}</span>;
-}
+export const LabelChip = ({ label }: { label: Label }) => <span className={`label label-${label.color}`}>{label.name}</span>;
 
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const moment = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

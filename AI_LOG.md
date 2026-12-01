@@ -53,3 +53,14 @@
 - **Test limits:** the screen wiring for fixes 1, 7, 8 and 9 has no component test; their rules are tested in `src/lib`.
 - **Open:** Q-010 (host); review findings 6 (database role) and 10 (replay backpressure).
 - **Human review:** approved
+
+## 2026-12-01 · Open sign-up, board labels, column deletion and demo data (`main`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** make the app open and customizable while keeping the truck dealership scenario: sign-up and Member invites, user-managed labels, deletable columns and labels, demo seed data. PR #1 was merged first, at the user's choice.
+- **Decided by the user:** D-010 supersedes D-009, with an optional `.env` Coordinator (Q-023); a Member invites Members or Guests (Q-024); only the Coordinator deletes labels (Q-025); any column but the last active one can be deleted, once empty (Q-026); commit on `main`.
+- **Produced:** migration 002, sign-up, Member invites, label API and UI, column deletion, `demo.ts` with 9 trucks, C-004.
+- **AI choices to confirm:** no seed script existed, so one was written; checklists are `☐`/`☑` lines in descriptions; "Export" was read as the Export label (there is no export feature); labels are stored as ids, so a rename changes no card; deleting a label gives each affected card a new version and a history entry; label edits have no version check (the last save wins); a role change cancels invite links that would become too powerful; demo moves into "Vândut & Livrat" are recorded as System; UI wording and four new label colors. `INTERVIEW.md` is unchanged.
+- **Checks:** the new web tests failed before the web code; the new API tests were written first but run only after the API code. Changed assertion, following D-010: a Member's Coordinator invite (not any invite) is refused. Browser tests now send label ids. Final run: type check and build passed, API 70/70, web unit 57/57, browser 33/33 in Docker, ledger lint passed with two file-size warnings. The first browser run had 2 failures (the Guest message on `/admin` had changed and was restored; two elements shared one accessible name).
+- **Open:** Q-010 (host); no sign-up rate limit; review findings 6 and 10.
+- **Human review:** approved

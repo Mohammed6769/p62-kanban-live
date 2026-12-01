@@ -23,3 +23,12 @@ export const moveTargets = (role: Role, card: Card, columns: Column[]) =>
 
 export const needsMoveConfirm = (card: Card, toColumnId: string, columns: Column[]) =>
   isDelivered(card.columnId, columns) && !isDelivered(toColumnId, columns);
+
+export const invitableRoles = (role: Role): Role[] =>
+  (role === 'coordinator' ? ['coordinator', 'member', 'guest'] : role === 'member' ? ['member', 'guest'] : []);
+
+export const canManageLabels = canWrite;
+export const canDeleteLabel = isCoordinator;
+
+export const restoreColumn = (columns: Column[]) =>
+  columns.find((c) => c.kind === 'ready') ?? columns.find((c) => c.kind !== 'delivered');

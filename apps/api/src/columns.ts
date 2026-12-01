@@ -1,5 +1,6 @@
 import { generateKeyBetween } from 'fractional-indexing';
 import { z } from 'zod';
+import { rehomeArchived, restoreColumn } from './cards.ts';
 import { AppError } from './errors.ts';
 import { requireCoordinator, type User } from './permissions.ts';
 import { id, name } from './validate.ts';
@@ -51,4 +52,23 @@ export async function moveColumn({ db, emit }: Write, user: User, input: z.infer
   if (!column) throw missing();
   await emit('column.moved', null, { column });
   return { column };
+}
+
+export const deleteColumnSchema = z.object({ columnId: id });
+
+export async function deleteColumn(write: Write, user: User, input: z.infer<typeof deleteColumnSchema>) {
+  requireCoordinator(user);
+  const { db, emit } = write;
+  const column = (await db.query('SELECT id, name, kind FROM columns WHERE id = $1', [input.columnId])).rows[0];
+  if (!column) throw missing();
+  if (!await restoreColumn(db, column.id)) {
+    throw new AppError('invalid', 'The board needs at least one active column.');
+  }
+  if ((await db.query('SELECT 1 FROM cards WHERE column_id = $1 AND archived_at IS NULL LIMIT 1', [column.id])).rowCount) {
+    throw new AppError('invalid', 'Move or archive the cards in this column first.');
+  }
+  await rehomeArchived(write, column);
+  await db.query('DELETE FROM columns WHERE id = $1', [column.id]);
+  await emit('column.deleted', null, { columnId: column.id, name: column.name });
+  return { columnId: column.id };
 }

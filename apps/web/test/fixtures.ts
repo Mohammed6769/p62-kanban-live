@@ -1,4 +1,4 @@
-import type { BoardEvent, Card, Column } from '../src/lib/types.ts';
+import type { BoardEvent, Card, Column, Label } from '../src/lib/types.ts';
 
 export const columns: Column[] = [
   { id: 'check', name: 'De verificat / Achiziție', kind: null, position: 'a0' },
@@ -6,6 +6,11 @@ export const columns: Column[] = [
   { id: 'ready', name: 'Gata de vânzare', kind: 'ready', position: 'a2' },
   { id: 'reserved', name: 'Rezervat / Negociere', kind: 'reserved', position: 'a3' },
   { id: 'sold', name: 'Vândut & Livrat', kind: 'delivered', position: 'a4' },
+];
+
+export const labels: Label[] = [
+  { id: 'urgent', name: 'Urgent', color: 'red' },
+  { id: 'export', name: 'Export', color: 'green' },
 ];
 
 export const card = (over: Partial<Card> = {}): Card => ({

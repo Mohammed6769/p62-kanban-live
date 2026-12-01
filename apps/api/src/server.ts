@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import pg from 'pg';
 import { ensureCoordinator } from './auth.ts';
 import { migrate } from './db.ts';
+import { seedDemo } from './demo.ts';
 import { createHandler } from './http.ts';
 import { JOB_INTERVAL_MS, runJobs } from './jobs.ts';
 import { createLoginLimit } from './login-limit.ts';
@@ -14,6 +15,8 @@ export type AppOptions = {
   databaseUrl: string;
   port: number;
   coordinator?: { username: string; password: string };
+  /** fills a never-used board with demo trucks */
+  demo?: boolean;
   /** shortened by tests */
   presenceTimeoutMs?: number;
   /** sign-in limit clock, replaced by tests */
@@ -27,6 +30,7 @@ export async function createApp(options: AppOptions): Promise<App> {
   try {
     await migrate(pool);
     await ensureCoordinator(pool, options.coordinator);
+    if (options.demo) await seedDemo(pool);
   } catch (error) {
     await pool.end();
     throw error;

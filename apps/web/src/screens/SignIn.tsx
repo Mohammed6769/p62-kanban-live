@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { ApiError, type Api } from '../lib/api.ts';
+import { ApiError, messageOf, type Api } from '../lib/api.ts';
 import { navigate, usePath } from '../lib/route.ts';
 import type { User } from '../lib/types.ts';
 import { Banner, ErrorBlock } from '../components/ui.tsx';
@@ -77,6 +77,42 @@ export function SignIn({ api, notice, onSignedIn }: { api: Api; notice: string; 
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
+      <p>New here? <Link to="/sign-up">Create an account</Link></p>
+    </Panel>
+  );
+}
+
+const MIN_PASSWORD = 8;
+const refused = (failure: unknown) => failure instanceof ApiError && failure.status === 400;
+
+export function SignUp({ api, onSignedIn }: { api: Api; onSignedIn: OnSignedIn }) {
+  const online = useBrowserOnline();
+  const [username, setUsername] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [password, setPassword] = useState('');
+  const { busy, failure, submit } = useSubmit(async () =>
+    onSignedIn(await api('POST', '/api/auth/signup', { username, displayName, password })));
+  const ready = !!username && !!displayName.trim() && password.length >= MIN_PASSWORD;
+  return (
+    <Panel title="Sign up" online={online}>
+      {failure !== null && (refused(failure)
+        ? <ErrorBlock message={messageOf(failure)} />
+        : <ErrorBlock message="Could not sign up." onRetry={() => void submit()} />)}
+      <form className="stack" onSubmit={(e) => void submit(e)}>
+        <label className="field">Username
+          <input value={username} maxLength={50} autoComplete="username" autoCapitalize="none" onChange={(e) => setUsername(e.target.value)} />
+        </label>
+        <label className="field">Display name
+          <input value={displayName} maxLength={100} autoComplete="name" onChange={(e) => setDisplayName(e.target.value)} />
+        </label>
+        <label className="field">Password
+          <input type="password" value={password} maxLength={200} autoComplete="new-password" aria-describedby="sign-up-why"
+            onChange={(e) => setPassword(e.target.value)} />
+        </label>
+        <p id="sign-up-why" className="caption muted">Fill in every field. The password needs at least {MIN_PASSWORD} characters.</p>
+        <button type="submit" className="primary" disabled={!ready || busy || !online}>{busy ? 'Signing up…' : 'Sign up'}</button>
+      </form>
+      <p>Already have an account? <Link to="/sign-in">Sign in</Link></p>
     </Panel>
   );
 }
@@ -95,13 +131,14 @@ export function AcceptInvite({ api, token, onSignedIn }: { api: Api; token: stri
             <Link to="/sign-in" className="button">Go to sign in</Link>
           </>
         )
-        : <ErrorBlock message="Could not set the password." onRetry={() => void submit()} />)}
+        : refused(failure) ? <ErrorBlock message={messageOf(failure)} />
+          : <ErrorBlock message="Could not set the password." onRetry={() => void submit()} />)}
       <form className="stack" onSubmit={(e) => void submit(e)}>
         <label className="field">New password
           <input type="password" value={password} autoComplete="new-password" onChange={(e) => setPassword(e.target.value)} />
         </label>
-        <span id="accept-why" className="sr-only">{password ? '' : 'Enter a password to continue.'}</span>
-        <button type="submit" className="primary" aria-describedby="accept-why" disabled={!password || busy || !online}>
+        <p id="accept-why" className="caption muted">The password needs at least {MIN_PASSWORD} characters.</p>
+        <button type="submit" className="primary" aria-describedby="accept-why" disabled={password.length < MIN_PASSWORD || busy || !online}>
           {busy ? 'Setting password…' : 'Set password and sign in'}
         </button>
       </form>

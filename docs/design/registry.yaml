@@ -8,9 +8,9 @@ designs:
     name: Board
     status: implemented
     mock: docs/design/mocks/DS-001.md
-    notes: "columns, cards, presence, column management (Coordinator)"
+    notes: "columns, cards, presence, column management and deletion (Coordinator), board labels dialog"
     source: apps/web/src/screens/Board.tsx
-    screens: "docs/design/screens/DS-001.{light,dark}[.small].png"
+    screens: "docs/design/screens/DS-001.{light,dark}[.small].png and DS-001-labels.*"
   - id: DS-002
     kind: screen
     name: Card detail
@@ -53,9 +53,9 @@ designs:
     screens: "docs/design/screens/DS-006.{light,dark}[.small].png"
   - id: DS-007
     kind: screen
-    name: Sign-in and accept invite
+    name: Sign-in, sign-up and accept invite
     status: implemented
     mock: docs/design/mocks/DS-007.md
-    notes: "sign in with username or email and password; set a password through a single-use invite link (D-009)"
+    notes: "sign in with username or email and password; sign up; set a password through a single-use invite link (D-010)"
     source: apps/web/src/screens/SignIn.tsx
-    screens: "docs/design/screens/DS-007.{light,dark}[.small].png and DS-007-accept.*"
+    screens: "docs/design/screens/DS-007.{light,dark}[.small].png and DS-007-signup.*, DS-007-accept.*"

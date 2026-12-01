@@ -5,6 +5,7 @@ import { listComments } from './comments.ts';
 import { transaction } from './db.ts';
 import { AppError } from './errors.ts';
 import { cardHistory } from './events.ts';
+import { listLabels } from './labels.ts';
 import { requireCardAccess, requireCoordinator, type User } from './permissions.ts';
 import { id, name, text, version } from './validate.ts';
 import type { Write } from './write.ts';
@@ -37,8 +38,10 @@ function requireVersion(card: Card, expected: number, code: 'conflict' | 'move_r
     : 'This card changed while you were editing. Nothing was overwritten.', card);
 }
 
-async function findColumn(db: pg.PoolClient, columnId: string): Promise<{ id: string; kind: string | null }> {
-  const { rows } = await db.query('SELECT id, kind FROM columns WHERE id = $1', [columnId]);
+type ColumnRef = { id: string; name: string; kind: string | null };
+
+async function findColumn(db: pg.PoolClient, columnId: string): Promise<ColumnRef> {
+  const { rows } = await db.query('SELECT id, name, kind FROM columns WHERE id = $1', [columnId]);
   if (!rows[0]) throw new AppError('not_found', 'This column is not available.');
   return rows[0];
 }
@@ -80,15 +83,40 @@ async function notifyReserved({ db, notify }: Write, cardId: string): Promise<vo
   await notify(rows.map((r) => r.id), 'reserved', cardId);
 }
 
-const LABELS = ['Urgent', 'Leasing', 'Fără RAR', 'Export'] as const;
 const fields = {
   title: name(500),
   description: text(20_000),
   assigneeId: id.nullable(),
   dueDate: z.iso.date().refine((d) => d >= '1000', 'year is too early').nullable(),
-  labels: z.array(z.enum(LABELS)).transform((chosen) => LABELS.filter((l) => chosen.includes(l))),
+  labels: z.array(id).max(1000),
 };
 const SQL_NAME = { title: 'title', description: 'description', assigneeId: 'assignee_id', dueDate: 'due_date', labels: 'labels' } as const;
+
+/** The chosen label ids without repeats, in board order. */
+async function boardOrder(db: pg.PoolClient, chosen: string[]): Promise<string[]> {
+  if (!chosen.length) return [];
+  const known = (await listLabels(db)).map((l) => l.id);
+  if (chosen.some((id) => !known.includes(id))) throw new AppError('invalid', 'labels: this label is not available.');
+  return known.filter((id) => chosen.includes(id));
+}
+
+/** History keeps label names, so it still reads after a label is renamed or deleted. */
+async function labelNames(db: pg.PoolClient) {
+  const names = new Map((await listLabels(db)).map((l) => [l.id, l.name]));
+  return (ids: string[]) => ids.map((id) => names.get(id)!);
+}
+
+/** Removes a label from every card that has it. Each card gets a new version and a history entry (D-008). */
+export async function relabel({ db, emit }: Write, labelId: string): Promise<void> {
+  const names = await labelNames(db);
+  const { rows } = await db.query(`SELECT ${COLUMNS} FROM cards WHERE $1 = ANY (labels) ORDER BY id`, [labelId]);
+  for (const before of rows as Card[]) {
+    const card = await save(db, before.id, { labels: before.labels.filter((id) => id !== labelId) });
+    await emit('card.updated', card.id, {
+      card, changes: { labels: { from: names(before.labels), to: names(card.labels) } },
+    });
+  }
+}
 
 export const createSchema = z.object({
   columnId: id,
@@ -110,7 +138,7 @@ export async function createCard(write: Write, _user: User, input: z.infer<typeo
     `INSERT INTO cards (board_id, column_id, title, description, assignee_id, due_date, labels, position_key)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING ${COLUMNS}`,
     [boardId, column.id, input.title, input.description ?? '', input.assigneeId ?? null, input.dueDate ?? null,
-      input.labels ?? [], await bottomPosition(db, column.id)]);
+      await boardOrder(db, input.labels ?? []), await bottomPosition(db, column.id)]);
   const card: Card = rows[0];
   await emit('card.created', card.id, { card });
   if (column.kind === 'reserved') await notifyReserved(write, card.id);
@@ -129,10 +157,13 @@ export async function updateCard({ db, emit }: Write, user: User, input: z.infer
   if (keys.includes('assigneeId') && input.changes.assigneeId !== before.assigneeId) {
     await requireAssignee(db, input.changes.assigneeId);
   }
-  const card = await save(db, before.id, Object.fromEntries(keys.map((k) => [SQL_NAME[k], input.changes[k]])));
+  const next = { ...input.changes };
+  if (next.labels) next.labels = await boardOrder(db, next.labels);
+  const card = await save(db, before.id, Object.fromEntries(keys.map((k) => [SQL_NAME[k], next[k]])));
+  const names = await labelNames(db);
   const changes = Object.fromEntries(keys
     .filter((k) => JSON.stringify(before[k]) !== JSON.stringify(card[k]))
-    .map((k) => [k, { from: before[k], to: card[k] }]));
+    .map((k) => [k, k === 'labels' ? { from: names(before.labels), to: names(card.labels) } : { from: before[k], to: card[k] }]));
   await emit('card.updated', card.id, { card, changes });
   return { card };
 }
@@ -144,7 +175,7 @@ export async function moveCard(write: Write, user: User, input: z.infer<typeof m
   if (input.afterCardId === input.cardId) throw new AppError('invalid', 'A card cannot be placed after itself.');
   const { card: before, column: from } = await cardToChange(db, user, input, 'move_rejected');
   const to = await findColumn(db, input.toColumnId);
-  if (to.kind === 'delivered') requireCoordinator(user, 'Only the Coordinator can move a card to Vândut & Livrat.');
+  if (to.kind === 'delivered') requireCoordinator(user, `Only the Coordinator can move a card to ${to.name}.`);
 
   let after: string | null = null;
   if (input.afterCardId) {
@@ -167,7 +198,7 @@ export async function moveCard(write: Write, user: User, input: z.infer<typeof m
     position_key: generateKeyBetween(after, next),
     ...(entered && { delivered_at: to.kind === 'delivered' ? new Date() : null }),
   });
-  await emit('card.moved', card.id, { card, fromColumnId: from.id });
+  await emit('card.moved', card.id, { card, fromColumnId: from.id, fromColumnName: from.name, toColumnName: to.name });
   if (entered && to.kind === 'reserved') await notifyReserved(write, card.id);
   return { card };
 }
@@ -186,12 +217,32 @@ export async function archiveCard(write: Write, user: User, input: z.infer<typeo
   return { card: await archive(write, input.cardId) };
 }
 
+/** The ready column, or the first active column once the ready column is deleted. */
+export async function restoreColumn(db: pg.PoolClient, except: string | null = null): Promise<ColumnRef> {
+  const { rows } = await db.query(
+    `SELECT id, name, kind FROM columns WHERE kind IS DISTINCT FROM 'delivered' AND id IS DISTINCT FROM $1
+     ORDER BY (kind = 'ready') IS TRUE DESC, position_key LIMIT 1`, [except]);
+  return rows[0];
+}
+
+/** Moves the archived cards of a column that is being deleted, with a history entry each. */
+export async function rehomeArchived({ db, emit }: Write, from: ColumnRef): Promise<void> {
+  const first = (await db.query(
+    `SELECT id, name, kind FROM columns WHERE kind IS DISTINCT FROM 'delivered' AND id <> $1
+     ORDER BY position_key LIMIT 1`, [from.id])).rows[0] as ColumnRef;
+  const { rows } = await db.query('SELECT id FROM cards WHERE column_id = $1 AND archived_at IS NOT NULL ORDER BY id', [from.id]);
+  for (const { id } of rows) {
+    const card = await save(db, id, { column_id: first.id });
+    await emit('card.moved', id, { card, fromColumnId: from.id, fromColumnName: from.name, toColumnName: first.name });
+  }
+}
+
 export async function restoreCard({ db, emit }: Write, user: User, input: z.infer<typeof versionSchema>) {
   requireCoordinator(user);
   const before = await findCard(db, input.cardId);
   requireVersion(before, input.version);
   if (!before.archivedAt) throw new AppError('invalid', 'This card is not archived.');
-  const ready: string = (await db.query(`SELECT id FROM columns WHERE kind = 'ready'`)).rows[0].id;
+  const ready = (await restoreColumn(db)).id;
   const card = await save(db, before.id, {
     column_id: ready, position_key: await bottomPosition(db, ready), archived_at: null, delivered_at: null,
   });
@@ -216,7 +267,8 @@ export function getBoard(pool: pg.Pool) {
     const columns = (await db.query('SELECT id, name, kind, position_key AS position FROM columns ORDER BY position_key')).rows;
     const cards = (await db.query(
       `SELECT ${COLUMNS} FROM cards WHERE archived_at IS NULL ORDER BY column_id, position_key`)).rows;
-    return { board: { id: board.id, name: board.name, lastSeq: Number(board.last_seq) }, columns, cards };
+    const labels = await listLabels(db);
+    return { board: { id: board.id, name: board.name, lastSeq: Number(board.last_seq) }, columns, cards, labels };
   }, SNAPSHOT);
 }
 

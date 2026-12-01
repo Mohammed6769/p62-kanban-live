@@ -3,7 +3,7 @@ import { ApiError, createApi, messageOf } from './lib/api.ts';
 import { navigate, usePath } from './lib/route.ts';
 import type { User } from './lib/types.ts';
 import { ErrorBlock } from './components/ui.tsx';
-import { AcceptInvite, SignIn } from './screens/SignIn.tsx';
+import { AcceptInvite, SignIn, SignUp } from './screens/SignIn.tsx';
 import { Board } from './screens/Board.tsx';
 import { Archived } from './screens/Archived.tsx';
 import { Admin } from './screens/Admin.tsx';
@@ -59,6 +59,7 @@ export function App() {
 
   const invite = /^\/invite\/([^/]+)$/.exec(path)?.[1];
   if (invite) return <AcceptInvite api={api} token={invite} onSignedIn={signedIn} />;
+  if (!token && path === '/sign-up') return <SignUp api={api} onSignedIn={signedIn} />;
   if (!token) return <SignIn api={api} notice={notice} onSignedIn={signedIn} />;
   if (!session) {
     return (

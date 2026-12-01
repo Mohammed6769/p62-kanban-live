@@ -46,7 +46,7 @@ export async function startApp(options: Partial<AppOptions> = {}) {
   const login = async (name: string) =>
     (await ok('POST', '/api/auth/login', undefined, { login: name, password: PASSWORD })).token as string;
 
-  const coord = await login('coord');
+  const coord = 'coordinator' in options && !options.coordinator ? '' : await login('coord');
 
   async function user(username: string, role: 'coordinator' | 'member' | 'guest') {
     const invite = await ok('POST', '/api/invites', coord, { username, role });
@@ -72,7 +72,7 @@ export async function startApp(options: Partial<AppOptions> = {}) {
 
   /** Counts of everything a change could touch. */
   async function snapshot() {
-    const tables = ['cards', 'columns', 'comments', 'notifications', 'event_log'];
+    const tables = ['cards', 'columns', 'labels', 'comments', 'notifications', 'event_log'];
     const out: Record<string, unknown> = {};
     for (const t of tables) out[t] = (await app.pool.query(`SELECT * FROM ${t} ORDER BY 1, 2`)).rows;
     return out;

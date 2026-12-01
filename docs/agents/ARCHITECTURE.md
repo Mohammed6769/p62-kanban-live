@@ -39,7 +39,7 @@ PostgreSQL stores boards, columns, fractional card order, comments, notification
 ## State and storage
 | What | Where | Owner | Notes |
 |---|---|---|---|
-| Boards, columns, cards, comments, users | PostgreSQL | Backend | Fractional position keys use `COLLATE "C"` |
+| Boards, columns, labels, cards, comments, users | PostgreSQL | Backend | Fractional position keys use `COLLATE "C"` |
 | Card history and replay | `event_log` | Backend | Append-only by trigger; kept after a card is deleted |
 | Sessions, invites | PostgreSQL | Backend | Only token hashes; passwords are scrypt hashes |
 | Session token and card drafts | Browser `localStorage` | Frontend | Drafts are per user; the token is readable by any script on the page |
@@ -49,7 +49,8 @@ PostgreSQL stores boards, columns, fractional card order, comments, notification
 | Name | Where set | Used by | Notes |
 |---|---|---|---|
 | `POSTGRES_PASSWORD` | `.env` | Compose | |
-| `COORDINATOR_USERNAME`, `COORDINATOR_PASSWORD` | `.env` | Backend | First Coordinator only |
+| `COORDINATOR_USERNAME`, `COORDINATOR_PASSWORD` | `.env` | Backend | Optional first Coordinator |
+| `SEED_DEMO` | `.env`, Compose default `true` | Backend | `demo.ts` fills a never-used board through the normal write actions |
 | `DATABASE_URL`, `PORT` | Compose environment | Backend | |
 | `TEST_DATABASE_URL` | Compose environment or shell | Tests | |
 <!-- names only, never values -->
@@ -61,8 +62,9 @@ Local services run with `docker compose up` (`D-001`). Node runs the API's TypeS
 From the PR #1 review (2026-12-01); not fixed yet.
 - **Database role (follow-up, before live deployment):** the API connects as the PostgreSQL superuser that owns the tables, so it could disable the append-only triggers on `event_log`. Run migrations as the owner and the API as a role with only `SELECT` and `INSERT` on `event_log`.
 - **Replay backpressure (follow-up):** WebSocket replay does not wait for slow clients (`ws.ts`, `pump`), so a signed-in client that stops reading can build up server memory.
-- **A proxy in front of nginx (Q-010):** it must not log `/invite/` paths, and it must pass the real client IP, or every user shares one IP in the sign-in limit (C-003). The API must stay unreachable except through the proxy or from localhost.
+- **Open sign-up (follow-up, before live deployment):** `POST /api/auth/signup` has no rate limit, and any new account is a Member who can read prices and change cards. On a public host also set `SEED_DEMO=false` for a real board.
+- **A proxy in front of nginx (Q-010):** it must not log `/invite/` paths, and it must pass the real client IP, or every user shares one IP in the sign-in limit (C-004). The API must stay unreachable except through the proxy or from localhost.
 
 ## Boundaries
 - Trust boundary: Browser client → Server HTTP/WebSocket (`D-003` enforces role checks server-side; guests cannot mutate).
-- The HTTP and WebSocket protocol is C-003 in [CONTRACTS.md](CONTRACTS.md).
+- The HTTP and WebSocket protocol is C-004 in [CONTRACTS.md](CONTRACTS.md).

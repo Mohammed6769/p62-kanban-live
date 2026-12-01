@@ -19,6 +19,7 @@ services:
       DATABASE_URL: postgres://kanban:${POSTGRES_PASSWORD}@db:5432/kanban
       COORDINATOR_USERNAME: ${COORDINATOR_USERNAME:-}
       COORDINATOR_PASSWORD: ${COORDINATOR_PASSWORD:-}
+      SEED_DEMO: ${SEED_DEMO:-true}
       PORT: "3000"
     ports: ["127.0.0.1:3000:3000"]
     depends_on:

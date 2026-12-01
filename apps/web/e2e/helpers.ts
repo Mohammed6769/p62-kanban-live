@@ -33,8 +33,13 @@ export async function boardData(token: string) {
 export async function columnId(token: string, name: string): Promise<string> {
   return (await boardData(token)).columns.find((c: any) => c.name === name).id;
 }
-export async function makeCard(token: string, column: string, title = unique('Truck '), extra: object = {}) {
-  return (await api('POST', '/api/cards', token, { columnId: await columnId(token, column), title, ...extra })).card;
+export async function labelIds(token: string, ...names: string[]): Promise<string[]> {
+  const { labels } = await boardData(token);
+  return names.map((name) => labels.find((l: any) => l.name === name).id);
+}
+export async function makeCard(token: string, column: string, title = unique('Truck '), extra: { labels?: string[]; [key: string]: unknown } = {}) {
+  const labels = extra.labels && await labelIds(token, ...extra.labels);
+  return (await api('POST', '/api/cards', token, { columnId: await columnId(token, column), title, ...extra, ...(labels && { labels }) })).card;
 }
 export const getCard = async (token: string, id: string) => (await api('GET', `/api/cards/${id}`, token)).card;
 export async function apiMove(token: string, card: any, column: string, afterCardId: string | null = null) {

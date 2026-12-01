@@ -4,6 +4,7 @@ import * as cards from './cards.ts';
 import * as columns from './columns.ts';
 import { addComment, commentSchema } from './comments.ts';
 import { AppError } from './errors.ts';
+import * as labels from './labels.ts';
 import { markAllRead, markRead, readSchema } from './notifications.ts';
 import { requireWriter, type User } from './permissions.ts';
 import { parse } from './validate.ts';
@@ -30,6 +31,10 @@ const actions = new Map<string, Action>(Object.entries({
   'column.create': action(columns.createColumnSchema, columns.createColumn),
   'column.rename': action(columns.renameColumnSchema, columns.renameColumn),
   'column.move': action(columns.moveColumnSchema, columns.moveColumn),
+  'column.delete': action(columns.deleteColumnSchema, columns.deleteColumn),
+  'label.create': action(labels.createLabelSchema, labels.createLabel),
+  'label.update': action(labels.updateLabelSchema, labels.updateLabel),
+  'label.delete': action(labels.deleteLabelSchema, labels.deleteLabel),
   'notification.read': action(readSchema, markRead),
   'notification.readAll': action(z.object({}), markAllRead),
 }));
