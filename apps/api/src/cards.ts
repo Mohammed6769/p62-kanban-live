@@ -144,9 +144,6 @@ export async function moveCard(write: Write, user: User, input: z.infer<typeof m
   if (input.afterCardId === input.cardId) throw new AppError('invalid', 'A card cannot be placed after itself.');
   const { card: before, column: from } = await cardToChange(db, user, input, 'move_rejected');
   const to = await findColumn(db, input.toColumnId);
-  if (from.kind === 'delivered' && to.id !== from.id) {
-    throw new AppError('move_rejected', 'Delivered cards cannot be moved to another column.', before);
-  }
   if (to.kind === 'delivered') requireCoordinator(user, 'Only the Coordinator can move a card to Vândut & Livrat.');
 
   let after: string | null = null;

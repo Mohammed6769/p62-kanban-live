@@ -95,7 +95,7 @@ test('member: no column management, restore, delete, invites, or move into the d
   assert.equal(moved.type, 'ok');
 });
 
-test('delivered card: member can only comment; coordinator edits and archives; nobody moves it out', async () => {
+test('delivered card: member can only comment; coordinator edits and archives', async () => {
   const created = await t.card(cols[3]);
   const { card } = await t.ok('POST', `/api/cards/${created.id}/move`, t.coord, { version: created.version, toColumnId: cols[4], afterCardId: null });
   assert.ok(card.deliveredAt);
@@ -104,13 +104,31 @@ test('delivered card: member can only comment; coordinator edits and archives; n
   assert.equal((await ws.request('card.update', { ...id, changes: { title: 'x' } })).error?.code, 'forbidden');
   assert.equal((await ws.request('card.archive', id)).error?.code, 'forbidden');
   assert.equal((await ws.request('comment.add', { cardId: card.id, body: 'delivered ok' })).type, 'ok');
-  for (const token of [member.token, t.coord]) {
-    const res = await t.api('POST', `/api/cards/${card.id}/move`, token, { version: card.version, toColumnId: cols[2], afterCardId: null });
-    assert.ok([403, 409].includes(res.status), `status ${res.status}`);
-  }
   const edited = (await t.ok('PATCH', `/api/cards/${card.id}`, t.coord, { version: card.version, changes: { title: 'Sold' } })).card;
   await t.ok('POST', `/api/cards/${card.id}/comments`, t.coord, { body: 'coordinator note' });
   await t.ok('POST', `/api/cards/${card.id}/archive`, t.coord, { version: edited.version });
+});
+
+test('moving a delivered card out: coordinator only, over HTTP and WebSocket, and it stops counting as delivered', async () => {
+  const created = await t.card(cols[3]);
+  const { card } = await t.ok('POST', `/api/cards/${created.id}/move`, t.coord, { version: created.version, toColumnId: cols[4], afterCardId: null });
+  const out = { toColumnId: cols[2], afterCardId: null };
+  for (const token of [member.token, guest.token]) {
+    const res = await t.api('POST', `/api/cards/${card.id}/move`, token, { version: card.version, ...out });
+    assert.equal(res.status, 403);
+    const socket = await t.connect(token);
+    assert.equal((await socket.request('card.move', { cardId: card.id, version: card.version, ...out })).error?.code, 'forbidden');
+  }
+  const coordinator = await t.connect(t.coord);
+  const stale = await coordinator.request('card.move', { cardId: card.id, version: card.version - 1, ...out });
+  assert.equal(stale.error?.code, 'move_rejected');
+  const moved = await coordinator.request('card.move', { cardId: card.id, version: card.version, ...out });
+  assert.equal(moved.type, 'ok', JSON.stringify(moved));
+  assert.equal(moved.result.card.columnId, cols[2]);
+  assert.equal(moved.result.card.deliveredAt, null);
+  const again = (await t.ok('POST', `/api/cards/${card.id}/move`, t.coord, { version: moved.result.card.version, toColumnId: cols[4], afterCardId: null })).card;
+  const back = (await t.ok('POST', `/api/cards/${card.id}/move`, t.coord, { version: again.version, ...out })).card;
+  assert.equal(back.deliveredAt, null);
 });
 
 test('cards cannot be created in the delivered column', async () => {
