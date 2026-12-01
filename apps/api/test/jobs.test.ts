@@ -33,7 +33,6 @@ test('delivered cards are archived 30 days after delivery, once, by the system',
 
 test('due soon: 48 h before the end of the due day in Europe/Bucharest, once per card and date', async () => {
   const { card } = await t.ok('POST', '/api/cards', t.coord, { columnId: cols[0], title: 'due', assigneeId: member.id, dueDate: '2027-01-10' });
-  // end of 10 Jan in Bucharest (UTC+2) is 2027-01-10T22:00Z
   await t.app.runJobs(new Date('2027-01-08T21:59:00Z'));
   assert.equal((await dueNotices(member.token)).length, 0);
   await t.app.runJobs(new Date('2027-01-08T22:01:00Z'));
@@ -52,7 +51,6 @@ test('due soon follows summer time and skips overdue and archived cards', async 
   const { card } = await t.ok('POST', '/api/cards', t.coord, { columnId: cols[0], title: 'gone', dueDate: '2027-07-10' });
   await t.ok('POST', `/api/cards/${card.id}/archive`, t.coord, { version: 1 });
   await t.ok('POST', '/api/cards', t.coord, { columnId: cols[0], title: 'summer', dueDate: '2027-07-10' });
-  // UTC+3 in July: the deadline is 2027-07-10T21:00Z
   await t.app.runJobs(new Date('2027-07-08T20:59:00Z'));
   assert.equal((await dueNotices(t.coord)).length, before);
   await t.app.runJobs(new Date('2027-07-08T21:01:00Z'));

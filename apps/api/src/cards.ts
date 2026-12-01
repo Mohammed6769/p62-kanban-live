@@ -145,7 +145,6 @@ export async function moveCard(write: Write, user: User, input: z.infer<typeof m
   const { card: before, column: from } = await cardToChange(db, user, input, 'move_rejected');
   const to = await findColumn(db, input.toColumnId);
   if (from.kind === 'delivered' && to.id !== from.id) {
-    // Q-013 is open: no role can move a card out of the delivered column.
     throw new AppError('move_rejected', 'Delivered cards cannot be moved to another column.', before);
   }
   if (to.kind === 'delivered') requireCoordinator(user, 'Only the Coordinator can move a card to Vândut & Livrat.');
@@ -212,7 +211,6 @@ export async function deleteCard({ db, emit }: Write, user: User, input: z.infer
   return { cardId: card.id };
 }
 
-// Reads. A repeatable-read transaction keeps lastSeq and the data from the same moment.
 const SNAPSHOT = 'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY';
 
 export function getBoard(pool: pg.Pool) {

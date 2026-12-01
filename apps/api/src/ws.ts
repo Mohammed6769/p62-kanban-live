@@ -1,4 +1,3 @@
-// Live sync over WebSocket (D-006, C-001).
 import type { Server } from 'node:http';
 import type pg from 'pg';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -129,7 +128,6 @@ export function createHub(server: Server, pool: pg.Pool, timeoutMs: number) {
   wss.on('connection', (socket) => {
     let connection: Connection | undefined;
     let inbox = Promise.resolve();
-    // Silence for the whole timeout, before or after hello, closes the socket.
     const silence = setTimeout(() => (connection ? drop(connection, CLOSE.timeout) : socket.close(CLOSE.timeout)), timeoutMs);
     let greeted = false;
 

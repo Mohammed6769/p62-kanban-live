@@ -7,7 +7,7 @@ import { createHandler } from './http.ts';
 import { JOB_INTERVAL_MS, runJobs } from './jobs.ts';
 import { createHub, type Hub } from './ws.ts';
 
-const PRESENCE_TIMEOUT_MS = 25_000; // clients send a heartbeat every 10 s (Q-014)
+const PRESENCE_TIMEOUT_MS = 25_000;
 
 export type AppOptions = {
   databaseUrl: string;
@@ -20,7 +20,6 @@ export type App = { port: number; pool: pg.Pool; runJobs(now: Date): Promise<voi
 
 export async function createApp(options: AppOptions): Promise<App> {
   const pool = new pg.Pool({ connectionString: options.databaseUrl });
-  // An idle connection can drop (database restart); the pool replaces it.
   pool.on('error', (error) => console.error('database connection lost:', error.message));
   try {
     await migrate(pool);

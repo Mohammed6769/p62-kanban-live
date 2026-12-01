@@ -1,4 +1,3 @@
-// Role rules (D-003, BOARD.md). Every HTTP route and WebSocket message goes through these.
 import { AppError } from './errors.ts';
 
 export type Role = 'coordinator' | 'member' | 'guest';

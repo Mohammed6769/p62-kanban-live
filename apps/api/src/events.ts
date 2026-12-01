@@ -1,4 +1,3 @@
-// The per-board event log: card history and reconnect replay (D-005, D-006).
 import type pg from 'pg';
 
 export type BoardEvent = {

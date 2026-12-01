@@ -1,4 +1,3 @@
-// Every board change, by the name HTTP and WebSocket share (C-001).
 import type pg from 'pg';
 import { z } from 'zod';
 import * as cards from './cards.ts';
@@ -14,7 +13,7 @@ type Action = (pool: pg.Pool, user: User, input: unknown) => Promise<{ result: u
 
 function action<S extends z.ZodType>(schema: S, run: (write: Write, user: User, input: z.infer<S>) => Promise<unknown>): Action {
   return async (pool, user, input) => {
-    requireWriter(user); // refuse a Guest before looking at the input
+    requireWriter(user);
     const parsed = parse(schema, input);
     return userWrite(pool, user.id, (write, current) => run(write, current, parsed));
   };

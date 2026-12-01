@@ -1,4 +1,3 @@
-// Scheduled work: automatic archiving and due-soon notifications (BOARD.md, Q-015).
 import type pg from 'pg';
 import { archive } from './cards.ts';
 import { systemWrite, type Published } from './write.ts';
@@ -12,7 +11,6 @@ export async function runJobs(pool: pg.Pool, now: Date): Promise<Published> {
       `SELECT id FROM cards WHERE archived_at IS NULL AND delivered_at <= $1::timestamptz - interval '720 hours'`, [now]);
     for (const card of delivered.rows) await archive(write, card.id);
 
-    // The deadline is the end of the due day in Europe/Bucharest.
     const due = await db.query(
       `INSERT INTO due_notices (card_id, due_date)
        SELECT id, due_date FROM (

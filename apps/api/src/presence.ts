@@ -1,4 +1,3 @@
-// Who is connected, and which card each connection has open. Held in memory: one API instance.
 import type { Role } from './permissions.ts';
 
 export type Present = { userId: string; username: string; role: Role; cardId: string | null };

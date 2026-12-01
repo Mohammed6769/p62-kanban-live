@@ -1,4 +1,3 @@
-// Each test file gets its own throwaway PostgreSQL database and a real server on a free port.
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';

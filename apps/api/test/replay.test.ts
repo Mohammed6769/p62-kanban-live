@@ -29,10 +29,9 @@ test('after a real 30 s offline gap, missed events arrive once and in order, inc
   card = (await t.ok('PATCH', `/api/cards/${card.id}`, t.coord, { version: card.version, changes: { title: 'edited' } })).card;
   card = (await t.ok('POST', `/api/cards/${card.id}/move`, t.coord, { version: card.version, toColumnId: cols[1], afterCardId: null })).card;
   await t.ok('POST', `/api/cards/${card.id}/comments`, t.coord, { body: 'while you were away' });
-  await sleep(30_050 - (Date.now() - goneAt)); // timers can fire 1 ms early
+  await sleep(30_050 - (Date.now() - goneAt));
   assert.ok(Date.now() - goneAt >= 30_000);
 
-  // keep writing while the client reconnects
   const during = Promise.all(range(1, 10).map((i) => t.card(cols[2], `during replay ${i}`)));
   const back = await t.connect(member.token, seen);
   await during;

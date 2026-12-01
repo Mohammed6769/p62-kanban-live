@@ -1,4 +1,3 @@
-// REST routes (C-001). Changes go through the same actions as WebSocket messages.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type pg from 'pg';
 import { findAction } from './actions.ts';
@@ -85,7 +84,6 @@ export function createHandler(pool: pg.Pool, hub: () => Hub) {
   async function respond(req: IncomingMessage): Promise<Reply> {
     const { pathname } = new URL(req.url ?? '/', 'http://localhost');
     const method = req.method ?? 'GET';
-    // The only routes without a session.
     if (method === 'GET' && pathname === '/health') {
       await pool.query('SELECT 1');
       return { body: { ok: true } };

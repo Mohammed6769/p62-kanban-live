@@ -1,4 +1,3 @@
-// Sign-in, invites, sessions and roles (D-009).
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import type pg from 'pg';
@@ -8,7 +7,7 @@ import { AppError } from './errors.ts';
 import { requireCoordinator, type User } from './permissions.ts';
 import { id, parse, role, text } from './validate.ts';
 
-const LIFETIME = '168 hours'; // invites and sessions: 7 days
+const LIFETIME = '168 hours';
 const derive = promisify(scrypt) as (password: string, salt: Buffer, length: number) => Promise<Buffer>;
 
 const newToken = () => randomBytes(32).toString('base64url');
@@ -24,7 +23,6 @@ async function verifyPassword(password: string, stored: string): Promise<boolean
   return timingSafeEqual(await derive(password, Buffer.from(salt, 'hex'), 64), Buffer.from(hash, 'hex'));
 }
 
-// Compared against when there is no such account, so both cases take the same time.
 const noAccountHash = hashPassword(newToken());
 
 const USER = 'u.id, u.username, u.email, u.role';
@@ -67,7 +65,6 @@ export async function logout(pool: pg.Pool, tokenHash: string) {
   await pool.query('DELETE FROM sessions WHERE token_hash = $1', [tokenHash]);
 }
 
-// A username must be addressable as @username.
 export const USERNAME = '[A-Za-z0-9_]+(?:[.-][A-Za-z0-9_]+)*';
 const inviteSchema = z.object({
   username: z.string().max(50).regex(new RegExp(`^${USERNAME}$`), 'use letters, digits, _ and single . or - between them'),

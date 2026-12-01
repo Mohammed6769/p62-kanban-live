@@ -6,7 +6,6 @@ import type { User } from './permissions.ts';
 import { id, name } from './validate.ts';
 import type { Write } from './write.ts';
 
-// "@name" not preceded by a name character, so email addresses are not mentions.
 const MENTION = new RegExp(`(?<![A-Za-z0-9_.@-])@(${USERNAME})`, 'g');
 
 const SELECT = `SELECT c.id, c.card_id AS "cardId", c.body, c.created_at AS "createdAt",
@@ -26,7 +25,6 @@ export async function addComment({ db, emit, notify }: Write, user: User, input:
     'INSERT INTO comments (card_id, author_id, body) VALUES ($1, $2, $3) RETURNING id',
     [input.cardId, user.id, input.body])).rows[0].id;
   const names = [...input.body.matchAll(MENTION)].map((m) => m[1]!.toLowerCase());
-  // Guests cannot be mentioned: their @name stays plain text.
   const mentioned: string[] = (await db.query(
     `SELECT id FROM users WHERE lower(username) = ANY($1) AND role <> 'guest'`, [names])).rows.map((r) => r.id);
   await db.query('INSERT INTO mentions SELECT $1, unnest($2::uuid[])', [commentId, mentioned]);

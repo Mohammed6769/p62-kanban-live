@@ -1,4 +1,3 @@
-// The one write path for board changes, used by HTTP, WebSocket and scheduled jobs.
 import type pg from 'pg';
 import { userById } from './auth.ts';
 import { transaction } from './db.ts';
@@ -21,7 +20,6 @@ async function boardWrite<T>(
 ): Promise<{ result: T; published: Published }> {
   const published: Published = { notifications: [] };
   const result = await transaction(pool, async (db) => {
-    // One board per installation. The lock serializes every write to it.
     const boardId: string = (await db.query('SELECT id FROM boards FOR UPDATE')).rows[0].id;
     return fn({
       db, boardId,
