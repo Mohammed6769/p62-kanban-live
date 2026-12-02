@@ -71,7 +71,7 @@
 - **Asked:** finish the demo seed after a Docker Desktop crash: 40 trucks over all 5 columns with labels, due dates, assignments, checklists and 25-35 comments; no `//` comments; tests pass; PR to `main`; rebuild the stack so the data loads at http://localhost:8081.
 - **Produced:** `demo.ts` with 40 trucks and 33 Romanian comments; seed-only `createdAt` / event time so history is spread over past weeks and in time order; delivered cards keep at least 3 history entries.
 - **Checks:** the extended demo test failed first on three points (a test helper used a missing token; 4 comments had no Romanian marker; delivered cards had too little history and comments were ordered before moves), all fixed in code or seed data, no existing assertion changed. Final run: type check and build passed, API 71/71, web unit 57/57, ledger lint passed with two file-size warnings. Browser tests were not run.
-- **Human review:** approved
+- **Human review:** pending
 
 ## 2026-12-02 · UI polish and Dark / Light toggle (`feat/ui-polish-theme-toggle`)
 
