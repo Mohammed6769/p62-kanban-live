@@ -6,6 +6,7 @@ import { navigate } from '../lib/route.ts';
 import type { Card } from '../lib/types.ts';
 import { useWorkspace } from '../workspace.tsx';
 import { Link } from '../components/Link.tsx';
+import { ThemeToggle } from '../components/ThemeToggle.tsx';
 import { ConnectionBanner, DraftNotices } from '../components/Notices.tsx';
 import { Banner, Confirm, ErrorBlock, formatTime, Skeleton } from '../components/ui.tsx';
 import { CardLabels } from '../components/CardLabels.tsx';
@@ -47,6 +48,7 @@ export function Archived() {
       <header className="topbar">
         <Link to="/" className="button">Back to Board</Link>
         <h1>Archived cards</h1>
+        <ThemeToggle />
       </header>
       <ConnectionBanner />
       <DraftNotices />

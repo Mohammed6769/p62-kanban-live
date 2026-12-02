@@ -106,7 +106,7 @@ them; a ticket with UI has a design subtask instead (team addon).
 
 Column and label colors always appear with the name as text. Column accents are never used as text color.
 Contrast (computed): listed text pairs ≥ 4.5:1; control borders, focus ring and column accents ≥ 3:1 on `bg`, `surface` and `surface-raised`, in both themes.
-Theme follows `prefers-color-scheme`.
+Theme follows `prefers-color-scheme` until the user picks one with the header toggle; the choice is kept in `localStorage` (`p62.theme`) and sets `data-theme` on `<html>`.
 
 ### Color
 | Token | Light | Dark | Use |

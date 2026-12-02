@@ -72,3 +72,13 @@
 - **Produced:** `demo.ts` with 40 trucks and 33 Romanian comments; seed-only `createdAt` / event time so history is spread over past weeks and in time order; delivered cards keep at least 3 history entries.
 - **Checks:** the extended demo test failed first on three points (a test helper used a missing token; 4 comments had no Romanian marker; delivered cards had too little history and comments were ordered before moves), all fixed in code or seed data, no existing assertion changed. Final run: type check and build passed, API 71/71, web unit 57/57, ledger lint passed with two file-size warnings. Browser tests were not run.
 - **Human review:** pending
+
+## 2026-12-02 · UI polish and Dark / Light toggle (`feat/ui-polish-theme-toggle`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** expand the demo seed to 40 trucks (already merged in PR #3, checked, not redone); polish the card, column header, label and modal design; add a persisted Dark / Light toggle; improve small screens; no `//` comments; all tests pass; PR, merge, rebuild the stack.
+- **Produced:** `lib/theme.ts` and `ThemeToggle` (header of Board, Admin and Archived; saved in `localStorage` as `p62.theme`; the system preference decides until a choice is made); cards with a hover lift and a red (overdue) or amber (due soon) left edge; bolder bordered label chips; column count pills; dialog backdrop, padding, slide-in and input focus ring; smaller-screen header wrap. Colors are unchanged. DESIGN.md notes the toggle. PATTERN-005 (candidate).
+- **AI choices to confirm:** the sign-in and sign-up screens have no toggle (they follow the system or the saved choice); "priority" is shown as overdue / due soon only, since labels are user-defined.
+- **Checks:** theme unit tests written first. Type check and build passed, API 71/71, web unit 60/60, browser 34/34 in Docker (new theme test), screenshots regenerated and viewed (light and dark, 1440 and 360 px), no `//` comments in `apps/api` or `apps/web`.
+- **Human review:** approved
+

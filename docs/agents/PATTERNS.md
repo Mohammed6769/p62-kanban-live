@@ -10,6 +10,7 @@
 - PATTERN-002 · Integration tests on a throwaway database · candidate
 - PATTERN-003 · Web rules live in framework-free modules · candidate
 - PATTERN-004 · Browser tests on a throwaway Compose stack · candidate
+- PATTERN-005 · Theme is a `data-theme` attribute on `<html>` · candidate
 
 ---
 
@@ -34,3 +35,7 @@
 - **Status:** candidate
 - **How:** Run Playwright through `docker-compose.e2e.yml`: no published ports, database in memory. Each test creates its own users and cards through the API and finds elements by role and name.
 - **Example:** `docker-compose.e2e.yml`, `apps/web/e2e/helpers.ts`
+## PATTERN-005 · Theme is a `data-theme` attribute on `<html>`
+- **Status:** candidate
+- **How:** `apps/web/src/lib/theme.ts` decides the theme (stored choice, else `prefers-color-scheme`); `main.tsx` sets `data-theme` before the first render and `tokens.css` overrides the color tokens under `:root[data-theme='dark']`. Components never read the theme.
+- **Example:** `apps/web/src/lib/theme.ts`, `apps/web/src/components/ThemeToggle.tsx`

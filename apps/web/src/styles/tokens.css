@@ -1,6 +1,6 @@
 /* Mirrors docs/design/DESIGN.md. Change the tables there first. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --color-bg: #ffffff;
   --color-surface: #f4f5f7;
   --color-surface-raised: #ffffff;
@@ -60,8 +60,9 @@
   --size-column: 280px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+@media all {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
     --color-bg: #111111;
     --color-surface: #1a1b1e;
     --color-surface-raised: #242629;
