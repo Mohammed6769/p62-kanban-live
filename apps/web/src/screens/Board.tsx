@@ -18,7 +18,7 @@ import { Avatars, Confirm, Dialog, ErrorBlock, formatDay, Icon, Popover } from '
 import { NewCard } from './NewCard.tsx';
 import { useDrag, type Drag } from './useDrag.ts';
 
-const KIND_ACCENTS = { ready: 'gata', reserved: 'rezervat', delivered: 'livrat' } as const;
+const KIND_ACCENTS = { ready: 'gata', reserved: 'rezervat', delivered: 'livrat', done: 'livrat' } as const;
 const NAME_ACCENTS: Record<string, string> = { 'De verificat / Achiziție': 'verificare', 'În pregătire / Service & Acte': 'pregatire' };
 const accentOf = (column: Column) => `accent-${column.kind ? KIND_ACCENTS[column.kind] : NAME_ACCENTS[column.name] ?? 'none'}`;
 
@@ -54,6 +54,7 @@ export function Board() {
       <header className="topbar">
         <h1>Board</h1>
         <span className="caption muted">{me.displayName}</span>
+        <WorkspaceSwitcher />
         <Avatars people={w.presence} label="Online now" />
         <Bell />
         <ThemeToggle />
@@ -229,6 +230,18 @@ function ColumnMenu({ column, onRename }: { column: Column; onRename(): void }) 
   );
 }
 
+function WorkspaceSwitcher() {
+  const { workspaces, switchWorkspace, me } = useWorkspace();
+  if (workspaces.length < 2) return null;
+  return (
+    <label className="caption workspace-switcher">Workspace
+      <select value={me.boardId} onChange={(e) => switchWorkspace(e.target.value)}>
+        {workspaces.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+      </select>
+    </label>
+  );
+}
+
 function ColumnForm({ column, onClose }: { column?: Column; onClose(): void }) {
   const { api, online } = useWorkspace();
   const [name, setName] = useState(column?.name ?? '');
@@ -268,15 +281,17 @@ function SummaryStrip({ cards, now, overdueOn, onOverdue }: { cards: Card[]; now
   return (
     <ul className="summary" aria-label="Board summary">
       <li className="kpi"><span className="kpi-label">Active cards</span><strong>{sum.active}</strong></li>
-      <li className="kpi"><span className="kpi-label">Ready for sale</span><strong>{sum.ready}</strong></li>
+      <li className="kpi"><span className="kpi-label">Done</span><strong>{sum.done}</strong></li>
       <li>
         <button type="button" className="kpi kpi-button" data-alert={sum.overdue > 0} aria-pressed={overdueOn}
           aria-label={`Overdue alerts: ${sum.overdue}. Show only overdue cards`} onClick={onOverdue}>
           <span className="kpi-label">Overdue alerts</span><strong>{sum.overdue}</strong>
         </button>
       </li>
-      <li className="kpi"><span className="kpi-label">Portfolio value</span><strong>{formatEur(sum.value)}</strong>
-        <span className="caption muted">{sum.priced} of {sum.active} priced</span></li>
+      {sum.priced > 0 && (
+        <li className="kpi"><span className="kpi-label">Portfolio value</span><strong>{formatEur(sum.value)}</strong>
+          <span className="caption muted">{sum.priced} of {sum.active} priced</span></li>
+      )}
     </ul>
   );
 }

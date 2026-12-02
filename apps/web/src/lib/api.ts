@@ -18,9 +18,10 @@ export class NetworkError extends Error {
 
 export type Api = <T>(method: string, path: string, body?: unknown) => Promise<T>;
 
-export function createApi(token: () => string | null, onSessionEnded: () => void): Api {
+export function createApi(token: () => string | null, onSessionEnded: () => void, workspace: () => string | null = () => null): Api {
   return async <T>(method: string, path: string, body?: unknown): Promise<T> => {
     const sent = token();
+    const board = workspace();
     let res: Response;
     let text: string;
     try {
@@ -28,6 +29,7 @@ export function createApi(token: () => string | null, onSessionEnded: () => void
         method,
         headers: {
           ...(sent && { authorization: `Bearer ${sent}` }),
+          ...(sent && board && { 'x-workspace': board }),
           ...(body !== undefined && { 'content-type': 'application/json' }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),

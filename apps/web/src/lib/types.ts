@@ -1,6 +1,7 @@
 export type Role = 'coordinator' | 'member' | 'guest';
-export type User = { id: string; username: string; displayName: string; email?: string | null; role: Role };
-export type ColumnKind = 'ready' | 'reserved' | 'delivered' | null;
+export type User = { id: string; username: string; displayName: string; email?: string | null; role: Role; boardId: string };
+export type WorkspaceInfo = { id: string; name: string; slug: string | null; role: Role };
+export type ColumnKind = 'ready' | 'reserved' | 'delivered' | 'done' | null;
 export type Column = { id: string; name: string; kind: ColumnKind; position: string };
 export const LABEL_COLORS = ['red', 'blue', 'amber', 'green', 'purple', 'teal', 'pink', 'gray'] as const;
 export type LabelColor = (typeof LABEL_COLORS)[number];

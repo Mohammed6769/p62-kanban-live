@@ -21,15 +21,16 @@ export const commentSchema = z.object({ cardId: id, body: name(10_000) });
 
 /** `createdAt` is only for the demo seed; the action schema never passes it. */
 export async function addComment(
-  { db, emit, notify }: Write, user: User, input: z.infer<typeof commentSchema> & { createdAt?: Date },
+  { db, boardId, emit, notify }: Write, user: User, input: z.infer<typeof commentSchema> & { createdAt?: Date },
 ) {
-  requireNotArchived(await findCard(db, input.cardId));
+  requireNotArchived(await findCard(db, boardId, input.cardId));
   const commentId: string = (await db.query(
     'INSERT INTO comments (card_id, author_id, body, created_at) VALUES ($1, $2, $3, coalesce($4, clock_timestamp())) RETURNING id',
     [input.cardId, user.id, input.body, input.createdAt ?? null])).rows[0].id;
   const names = [...input.body.matchAll(MENTION)].map((m) => m[1]!.toLowerCase());
   const mentioned: string[] = (await db.query(
-    `SELECT id FROM users WHERE lower(username) = ANY($1) AND role <> 'guest'`, [names])).rows.map((r) => r.id);
+    `SELECT u.id FROM users u JOIN members m ON m.user_id = u.id
+     WHERE lower(u.username) = ANY($1) AND m.board_id = $2 AND m.role <> 'guest'`, [names, boardId])).rows.map((r) => r.id);
   await db.query('INSERT INTO mentions SELECT $1, unnest($2::uuid[])', [commentId, mentioned]);
   const comment = (await db.query(`${SELECT} WHERE c.id = $1`, [commentId])).rows[0];
   await emit('comment.added', input.cardId, { comment });

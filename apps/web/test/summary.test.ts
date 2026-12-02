@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checklistOf, formatEur, minimumPrice, summarize } from '../src/lib/summary.ts';
+import type { Column } from '../src/lib/types.ts';
 import { card, columns } from './fixtures.ts';
 
 test('checklist counts ☑ and ☐ lines', () => {
@@ -28,5 +29,19 @@ test('the summary ignores delivered cards and sums the minimum prices', () => {
     card({ id: 'c', columnId: 'sold', description: 'Minimum price 99 000 EUR.', dueDate: '2026-12-01' }),
     card({ id: 'd', columnId: 'ready' }),
   ];
-  assert.deepEqual(summarize(cards, columns, now), { active: 3, ready: 2, overdue: 1, value: 30000, priced: 2 });
+  assert.deepEqual(summarize(cards, columns, now), { active: 3, done: 1, overdue: 1, value: 30000, priced: 2 });
+});
+
+test('a plain Done column counts as done and its cards are never overdue', () => {
+  const now = new Date('2026-12-10T00:00:00Z');
+  const plain: Column[] = [
+    { id: 'todo', name: 'To Do', kind: null, position: 'a0' },
+    { id: 'finished', name: 'Done', kind: 'done', position: 'a1' },
+  ];
+  const cards = [
+    card({ id: 'a', columnId: 'todo', dueDate: '2026-12-01' }),
+    card({ id: 'b', columnId: 'finished', dueDate: '2026-12-01' }),
+    card({ id: 'c', columnId: 'finished' }),
+  ];
+  assert.deepEqual(summarize(cards, plain, now), { active: 1, done: 2, overdue: 1, value: 0, priced: 0 });
 });

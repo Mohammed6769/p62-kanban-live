@@ -22,11 +22,11 @@ Node.js (v26) + TypeScript, PostgreSQL, React + Vite, WebSocket. Local backing s
 cp .env.example .env    # fill in every value
 docker compose up -d --build --wait
 ```
-Web: http://localhost:8081 (proxies `/api` and `/ws`). API: http://localhost:3000. The protocol is in [CONTRACTS.md](docs/agents/CONTRACTS.md) (C-004).
+Web: http://localhost:8081 (proxies `/api` and `/ws`). API: http://localhost:3000. The protocol is in [CONTRACTS.md](docs/agents/CONTRACTS.md) (C-005).
 
-Sign in as the `.env` Coordinator, or choose "Create an account" (a Member; the first sign-up is Coordinator when the `.env` values are blank). To invite someone, open Admin (Coordinator) or Invite (Member) and give them the link; they set a password through it.
+Sign in as the `.env` Coordinator (it owns the Demo Fleet workspace with the 40-truck demo data), or choose "Create an account": every sign-up gets its own clean workspace and is its Coordinator. To invite someone, open Admin (Coordinator) or Invite (Member) and give them the link; they set a password through it, or enter their current one if they already have an account. People in several workspaces get a Workspace switcher.
 
-On a never-used board, Compose adds demo trucks, comments and labels (`SEED_DEMO`, on by default). The demo people have no password. Deleted demo cards do not come back. `docker compose down -v` erases all data, and the next start seeds again.
+In the never-used Demo Fleet workspace only, Compose adds demo trucks, comments and labels (`SEED_DEMO`, on by default). The demo people have no password. Deleted demo cards do not come back. `docker compose down -v` erases all data, and the next start seeds again.
 
 ## Variables
 Set in `.env` (never committed). Docker Compose builds the API's `DATABASE_URL` from them.
@@ -34,8 +34,8 @@ Set in `.env` (never committed). Docker Compose builds the API's `DATABASE_URL` 
 | Name | Used by | Purpose |
 |---|---|---|
 | `POSTGRES_PASSWORD` | Database, API | Database password; use letters and digits, because it goes into a URL |
-| `COORDINATOR_USERNAME`, `COORDINATOR_PASSWORD` | API | Optional first Coordinator, created only when no Coordinator exists. Set both or neither; set them on a public host |
-| `SEED_DEMO` | API | Demo data on a never-used board; Compose default `true`. Use `false` for a real board |
+| `COORDINATOR_USERNAME`, `COORDINATOR_PASSWORD` | API | Optional Coordinator of the Demo Fleet workspace, created at startup. Set both or neither; set them on a public host |
+| `SEED_DEMO` | API | Demo data in the never-used Demo Fleet workspace; Compose default `true` |
 
 Outside Compose the API also reads `DATABASE_URL` and `PORT`; tests read `TEST_DATABASE_URL`.
 

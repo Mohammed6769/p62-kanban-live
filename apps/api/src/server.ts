@@ -15,7 +15,7 @@ export type AppOptions = {
   databaseUrl: string;
   port: number;
   coordinator?: { username: string; password: string };
-  /** fills a never-used board with demo trucks */
+  /** fills the never-used Demo Fleet workspace with demo trucks */
   demo?: boolean;
   /** shortened by tests */
   presenceTimeoutMs?: number;
@@ -40,7 +40,7 @@ export async function createApp(options: AppOptions): Promise<App> {
   const server = createServer(createHandler(pool, () => hub, createLoginLimit(options.now)));
   hub = createHub(server, pool, options.presenceTimeoutMs ?? PRESENCE_TIMEOUT_MS);
 
-  const jobs = async (now: Date) => hub.publish(await runJobs(pool, now));
+  const jobs = async (now: Date) => { for (const published of await runJobs(pool, now)) hub.publish(published); };
   await jobs(new Date());
   const timer = setInterval(() => jobs(new Date()).catch((error) => console.error('scheduled jobs failed:', error)), JOB_INTERVAL_MS);
 

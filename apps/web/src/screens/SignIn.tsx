@@ -67,7 +67,7 @@ export function SignIn({ api, notice, onSignedIn }: { api: Api; notice: string; 
   useEffect(() => { if (path !== '/sign-in') history.replaceState(null, '', '/sign-in'); }, [path]);
   const ready = !!login && !!password;
   return (
-    <Panel title="Sign in" subtitle="Welcome back. Pick up the pipeline where you left it." online={online}>
+    <Panel title="Sign in" subtitle="Welcome back. Pick up your board where you left it." online={online}>
       {notice && !failure && <Banner tone="info" icon="alert">{notice}</Banner>}
       {failure !== null && (wrong
         ? <ErrorBlock message={failure.message} />
@@ -101,7 +101,7 @@ export function SignUp({ api, onSignedIn }: { api: Api; onSignedIn: OnSignedIn }
     onSignedIn(await api('POST', '/api/auth/signup', { username, displayName, password })));
   const ready = !!username && !!displayName.trim() && password.length >= MIN_PASSWORD;
   return (
-    <Panel title="Sign up" subtitle="Create your account to join the team board." online={online}>
+    <Panel title="Sign up" subtitle="Create your account and your own board in seconds." online={online}>
       {failure !== null && (refused(failure)
         ? <ErrorBlock message={messageOf(failure)} />
         : <ErrorBlock message="Could not sign up." onRetry={() => void submit()} />)}
@@ -130,7 +130,7 @@ export function AcceptInvite({ api, token, onSignedIn }: { api: Api; token: stri
   const { busy, failure, submit } = useSubmit(async () => onSignedIn(await api('POST', '/api/invites/accept', { token, password })));
   const invalid = failure instanceof ApiError && failure.status === 401;
   return (
-    <Panel title="Accept invite" subtitle="Choose a password to join the team board." online={online}>
+    <Panel title="Accept invite" subtitle="Choose a password to join the board." online={online}>
       {failure !== null && (invalid
         ? (
           <>
@@ -144,7 +144,7 @@ export function AcceptInvite({ api, token, onSignedIn }: { api: Api; token: stri
         <label className="field">New password
           <input type="password" value={password} autoComplete="new-password" onChange={(e) => setPassword(e.target.value)} />
         </label>
-        <p id="accept-why" className="caption muted">The password needs at least {MIN_PASSWORD} characters.</p>
+        <p id="accept-why" className="caption muted">The password needs at least {MIN_PASSWORD} characters. Already have an account? Enter your current password.</p>
         <button type="submit" className="primary" aria-describedby="accept-why" disabled={password.length < MIN_PASSWORD || busy || !online}>
           {busy ? 'Setting password…' : 'Set password and sign in'}
         </button>

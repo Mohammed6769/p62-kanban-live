@@ -8,7 +8,7 @@ import { optimisticPosition } from './lib/order.ts';
 import { canEdit, needsMoveConfirm } from './lib/permissions.ts';
 import { applyCard, applyEvent, fromSnapshot, type BoardState } from './lib/store.ts';
 import { syncDrafts } from './lib/sync.ts';
-import type { Card, Notification, Present, Snapshot, User } from './lib/types.ts';
+import type { Card, Notification, Present, Snapshot, User, WorkspaceInfo } from './lib/types.ts';
 import { Confirm } from './components/ui.tsx';
 
 type Move = { card: Card; toColumnId: string; afterCardId: string | null };
@@ -17,6 +17,8 @@ type Workspace = {
   api: Api;
   me: User;
   signOut(): void;
+  workspaces: WorkspaceInfo[];
+  switchWorkspace(boardId: string): void;
   board: BoardState | null;
   boardError: string;
   loadBoard(): void;
@@ -50,9 +52,11 @@ type Workspace = {
 const Context = createContext<Workspace | null>(null);
 export const useWorkspace = () => useContext(Context)!;
 
-type Props = { api: Api; token: string; user: User; onSessionEnded(): void; signOut(): void; children: ReactNode };
+type Props = {
+  api: Api; token: string; user: User; onSessionEnded(): void; signOut(): void; onSwitch(boardId: string): void; children: ReactNode;
+};
 
-export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, children }: Props) {
+export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, onSwitch, children }: Props) {
   const [me, setMe] = useState(user);
   const meRef = useRef(me);
   meRef.current = me;
@@ -60,6 +64,7 @@ export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, c
   const boardRef = useRef<BoardState | null>(null);
   const [boardError, setBoardError] = useState('');
   const [users, setUsers] = useState<User[]>([]);
+  const [workspaces, setWorkspaces] = useState<WorkspaceInfo[]>([]);
   const [status, setStatus] = useState<Status>(navigator.onLine ? 'connecting' : 'offline');
   const [backOnline, setBackOnline] = useState(false);
   const [presence, setPresence] = useState<Present[]>([]);
@@ -119,6 +124,10 @@ export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, c
     saved.forEach(applyReply);
   }), [api, drafts, applyReply]);
 
+  useEffect(() => {
+    api<{ workspaces: WorkspaceInfo[] }>('GET', '/api/workspaces').then((r) => setWorkspaces(r.workspaces)).catch(() => {});
+  }, [api]);
+
   const [loadAttempt, setLoadAttempt] = useState(0);
   useEffect(() => {
     let stopped = false;
@@ -135,6 +144,7 @@ export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, c
       live.current = connectLive({
         url: `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`,
         token,
+        boardId: user.boardId,
         lastSeq: () => boardRef.current!.lastSeq,
         onStatus(next) {
           setStatus(next);
@@ -181,7 +191,7 @@ export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, c
       live.current?.stop();
       live.current = null;
     };
-  }, [token, user.id, loadAttempt, fetchSnapshot, loadUsers, loadNotifications, sync, update, onSessionEnded]);
+  }, [token, user.id, user.boardId, loadAttempt, fetchSnapshot, loadUsers, loadNotifications, sync, update, onSessionEnded]);
 
   const view = useCallback((cardId: string | null) => {
     viewing.current = cardId;
@@ -220,7 +230,7 @@ export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, c
   }, [api]);
 
   const value: Workspace = {
-    api, me, signOut, board, boardError, loadBoard: () => setLoadAttempt((n) => n + 1), applyReply,
+    api, me, signOut, workspaces, switchWorkspace: onSwitch, board, boardError, loadBoard: () => setLoadAttempt((n) => n + 1), applyReply,
     users, loadUsers, status, online: status === 'online',
     disconnected: status === 'offline' || status === 'reconnecting', backOnline, presence, view,
     notifications, notificationsError, loadNotifications, markRead, markAllRead,

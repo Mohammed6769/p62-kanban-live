@@ -10,10 +10,10 @@ after(() => t?.close());
 const signup = (app: typeof t, username: string, extra: object = {}) =>
   app.api('POST', '/api/auth/signup', undefined, { username, displayName: `The ${username}`, password: PASSWORD, ...extra });
 
-test('sign-up creates a Member with a display name, whatever role is sent', async () => {
+test('sign-up creates a Coordinator with a display name, whatever role is sent', async () => {
   const res = await signup(t, 'newbie', { role: 'coordinator' });
   assert.equal(res.status, 201, JSON.stringify(res.body));
-  assert.equal(res.body.user.role, 'member');
+  assert.equal(res.body.user.role, 'coordinator');
   assert.equal(res.body.user.displayName, 'The newbie');
   assert.equal((await t.ok('GET', '/api/me', res.body.token)).user.username, 'newbie');
   assert.equal((await t.ok('POST', '/api/auth/login', undefined, { login: 'NEWBIE', password: PASSWORD })).user.displayName, 'The newbie');
@@ -32,11 +32,12 @@ test('sign-up refuses bad input and any taken username, including a pending invi
   assert.deepEqual(pair.map((r) => r.status).sort(), [201, 400]);
 });
 
-test('without a Coordinator in the environment, exactly the first sign-up is Coordinator', async () => {
+test('without a Coordinator in the environment, every sign-up is Coordinator of a workspace of their own', async () => {
   const open = await startApp({ coordinator: undefined });
   try {
     const results = await Promise.all(['one', 'two', 'three'].map((name) => signup(open, name)));
-    assert.deepEqual(results.map((r) => r.body.user.role).sort(), ['coordinator', 'member', 'member']);
+    assert.deepEqual(results.map((r) => r.body.user.role), ['coordinator', 'coordinator', 'coordinator']);
+    assert.equal(new Set(results.map((r) => r.body.user.boardId)).size, 3);
   } finally {
     await open.close();
   }
@@ -180,17 +181,16 @@ async function demoBoard(app: typeof t, token: string) {
 }
 
 test('the demo seed fills an empty board once, with accounts nobody can sign in to', async () => {
-  const demo = await startApp({ coordinator: undefined, demo: true });
+  const demo = await startApp({ demo: true });
   try {
-    const first = await signup(demo, 'visitor');
-    assert.equal(first.body.user.role, 'coordinator', 'demo people are not registered users');
-    const token = first.body.token;
+    const token = demo.coord;
+    const self = (await demo.ok('GET', '/api/me', token)).user;
     const { board, details } = await demoBoard(demo, token);
     assert.equal(board.cards.length, 40);
     const perColumn = board.columns.map((col: any) => board.cards.filter((c: any) => c.columnId === col.id).length);
     assert.ok(perColumn.every((n: number) => n >= 6), perColumn.join());
 
-    const people = (await demo.ok('GET', '/api/users', token)).users.filter((u: any) => u.id !== first.body.user.id);
+    const people = (await demo.ok('GET', '/api/users', token)).users.filter((u: any) => u.id !== self.id);
     assert.deepEqual(people.map((u: any) => u.username).sort(), ['andrei', 'ioana', 'mihai']);
     assert.equal((await demo.app.pool.query('SELECT 1 FROM users WHERE password_hash IS NOT NULL')).rowCount, 1);
     for (const person of people) {

@@ -1,21 +1,18 @@
-const STAGES = [
-  { name: 'Achiziție', count: 12, tone: 'verificare' },
-  { name: 'Service & RAR', count: 9, tone: 'pregatire' },
-  { name: 'Gata de vânzare', count: 14, tone: 'gata' },
-  { name: 'Livrat', count: 31, tone: 'livrat' },
+const COLUMNS = [
+  { name: 'Backlog', tone: 'backlog', cards: ['Plan the roadmap', 'Write the onboarding guide'] },
+  { name: 'In Progress', tone: 'progress', cards: ['Build the invite flow'] },
+  { name: 'Review', tone: 'review', cards: ['Check the pricing sheet'] },
+  { name: 'Done', tone: 'done', cards: ['Set up the team', 'Launch the beta'] },
 ];
 
-function TruckEmblem() {
+const EXAMPLES = ['Software', 'Operations', 'Sales', 'Fleet'];
+
+function BoardMark() {
   return (
-    <svg className="auth-emblem" viewBox="0 0 120 64" width="120" height="64" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 12h66v34H4z" />
-      <path d="M70 22h22l14 14v10H70z" />
-      <path d="M78 27h11l8 9H78z" />
-      <path d="M4 52h112" strokeDasharray="2 6" opacity="0.5" />
-      <circle cx="24" cy="50" r="7" fill="var(--auth-bg)" />
-      <circle cx="52" cy="50" r="7" fill="var(--auth-bg)" />
-      <circle cx="94" cy="50" r="7" fill="var(--auth-bg)" />
-      <path d="M14 22h46M14 30h46M14 38h30" opacity="0.45" />
+    <svg className="auth-emblem" viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true">
+      <rect x="4" y="6" width="10" height="36" rx="3" fill="currentColor" opacity="0.5" />
+      <rect x="19" y="6" width="10" height="24" rx="3" fill="currentColor" opacity="0.75" />
+      <rect x="34" y="6" width="10" height="15" rx="3" fill="currentColor" />
     </svg>
   );
 }
@@ -24,27 +21,26 @@ export function AuthShowcase() {
   return (
     <aside className="auth-showcase" aria-hidden="true">
       <div className="auth-brand">
-        <TruckEmblem />
-        <div className="auth-wordmark">P62 <span>Fleet Board</span></div>
-        <p className="auth-tagline">Dealership and fleet operations, in one live pipeline.</p>
+        <BoardMark />
+        <div className="auth-wordmark">P62 <span>Board</span></div>
+        <p className="auth-tagline">Customizable workflows, columns, labels, roles and tasks for any team or business.</p>
       </div>
       <div className="auth-preview">
         <div className="auth-preview-head">
           <span className="auth-live"><i /> Live</span>
-          <span>Pipeline · 66 trucks</span>
+          <span>Your workflow</span>
         </div>
-        <ol className="auth-stages">
-          {STAGES.map((stage, index) => (
-            <li key={stage.name} data-tone={stage.tone}>
-              <span className="auth-stage-count">{stage.count}</span>
-              <span className="auth-stage-name">{stage.name}</span>
-              <span className="auth-stage-bar"><b style={{ width: `${30 + index * 20}%` }} /></span>
+        <ol className="auth-flow">
+          {COLUMNS.map((column) => (
+            <li key={column.name} data-tone={column.tone}>
+              <span className="auth-flow-name">{column.name}<b>{column.cards.length}</b></span>
+              {column.cards.map((card) => <span key={card} className="auth-flow-card">{card}</span>)}
             </li>
           ))}
         </ol>
-        <div className="auth-ticket">
-          <span className="auth-ticket-title">MAN TGX 18.470 · 2021</span>
-          <span className="auth-ticket-meta">Service & RAR → Gata de vânzare</span>
+        <div className="auth-examples">
+          <span>Built for</span>
+          <ul>{EXAMPLES.map((example) => <li key={example}>{example}</li>)}</ul>
         </div>
       </div>
     </aside>

@@ -1,4 +1,3 @@
-import { isDelivered } from './permissions.ts';
 import type { Card, Column, Label } from './types.ts';
 
 export type Filters = { mine: boolean; overdue: boolean; labels: string[] };
@@ -22,8 +21,13 @@ function endOfDay(date: string): number {
   return guess - offset;
 }
 
+export const isFinished = (columnId: string, columns: Column[]) => {
+  const kind = columns.find((c) => c.id === columnId)?.kind;
+  return kind === 'delivered' || kind === 'done';
+};
+
 export const isOverdue = (card: Card, columns: Column[], now: Date) =>
-  !!card.dueDate && !isDelivered(card.columnId, columns) && now.getTime() >= endOfDay(card.dueDate);
+  !!card.dueDate && !isFinished(card.columnId, columns) && now.getTime() >= endOfDay(card.dueDate);
 
 export function isDueSoon(card: Card, now: Date): boolean {
   if (!card.dueDate) return false;
