@@ -71,7 +71,7 @@
 - **Asked:** finish the demo seed after a Docker Desktop crash: 40 trucks over all 5 columns with labels, due dates, assignments, checklists and 25-35 comments; no `//` comments; tests pass; PR to `main`; rebuild the stack so the data loads at http://localhost:8081.
 - **Produced:** `demo.ts` with 40 trucks and 33 Romanian comments; seed-only `createdAt` / event time so history is spread over past weeks and in time order; delivered cards keep at least 3 history entries.
 - **Checks:** the extended demo test failed first on three points (a test helper used a missing token; 4 comments had no Romanian marker; delivered cards had too little history and comments were ordered before moves), all fixed in code or seed data, no existing assertion changed. Final run: type check and build passed, API 71/71, web unit 57/57, ledger lint passed with two file-size warnings. Browser tests were not run.
-- **Human review:** pending
+- **Human review:** approved
 
 ## 2026-12-02 · UI polish and Dark / Light toggle (`feat/ui-polish-theme-toggle`)
 
@@ -80,5 +80,14 @@
 - **Produced:** `lib/theme.ts` and `ThemeToggle` (header of Board, Admin and Archived; saved in `localStorage` as `p62.theme`; the system preference decides until a choice is made); cards with a hover lift and a red (overdue) or amber (due soon) left edge; bolder bordered label chips; column count pills; dialog backdrop, padding, slide-in and input focus ring; smaller-screen header wrap. Colors are unchanged. DESIGN.md notes the toggle. PATTERN-005 (candidate).
 - **AI choices to confirm:** the sign-in and sign-up screens have no toggle (they follow the system or the saved choice); "priority" is shown as overdue / due soon only, since labels are user-defined.
 - **Checks:** theme unit tests written first. Type check and build passed, API 71/71, web unit 60/60, browser 34/34 in Docker (new theme test), screenshots regenerated and viewed (light and dark, 1440 and 360 px), no `//` comments in `apps/api` or `apps/web`.
+- **Human review:** approved
+
+## 2026-12-02 · Board summary strip, ghost "Add column", card checklist and price (`feat/board-summary-checklist-pills`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** a dashed ghost "+ Add column" at the end of a smoothly scrolling board; a KPI strip (active, ready for sale, overdue as a filter toggle, portfolio value in EUR); checklist progress and a minimum-price badge on the card face. PR #3 log entry marked approved.
+- **Produced:** `lib/summary.ts` (checklist count, price parsing, totals), `SummaryStrip` and `CardFacts` in `Board.tsx`, styles, one browser test. No API, permission or decision change.
+- **AI choices to confirm:** the price is read from the description text ("Minimum price … EUR"), since there is no price field; every role sees it, because Guests may read the description (Q answer, 2026-12-01); "active" and the portfolio value exclude delivered and archived cards and ignore the current filters; "ready" uses the column kind, not its name; the strip shows how many cards have a price.
+- **Checks:** summary unit tests written first. Type check and build passed, API 71/71, web unit 64/64, browser 35/35 in Docker; screenshots regenerated and viewed; no `//` comments in `apps/api` or `apps/web`.
 - **Human review:** approved
 

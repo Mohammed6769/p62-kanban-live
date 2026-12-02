@@ -4,6 +4,7 @@ import { activeFilters, isDueSoon, isOverdue, matches, noFilters, type Filters }
 import { cardsIn, columnAnchor, dropAnchor } from '../lib/order.ts';
 import { canCreateIn, canEdit, canManageColumns, canManageLabels, canWrite, invitableRoles, moveTargets } from '../lib/permissions.ts';
 import { navigate } from '../lib/route.ts';
+import { checklistOf, formatEur, minimumPrice, summarize } from '../lib/summary.ts';
 import type { Card, Column } from '../lib/types.ts';
 import { useWorkspace } from '../workspace.tsx';
 import { Bell } from '../components/Bell.tsx';
@@ -90,6 +91,8 @@ export function Board() {
         {canManageLabels(me.role) && board && <button type="button" onClick={() => setManaging(true)}>Manage labels</button>}
       </div>
 
+      {board && <SummaryStrip cards={cards} now={now} overdueOn={filters.overdue} onOverdue={() => w.setFilters({ ...filters, overdue: !filters.overdue })} />}
+
       {w.boardError && <ErrorBlock message="Could not load the Board." detail={w.boardError} onRetry={w.loadBoard} />}
       {!board && !w.boardError && (
         <div className="board" role="status" aria-label="Loading the Board">
@@ -134,7 +137,7 @@ export function Board() {
               );
             })}
             {canManageColumns(me.role) && (
-              <div><button type="button" disabled={!w.online} onClick={() => setColumnDialog({})}>+ Add column</button></div>
+              <button type="button" className="column-ghost" disabled={!w.online} onClick={() => setColumnDialog({})}>+ Add column</button>
             )}
           </div>
         </>
@@ -169,6 +172,7 @@ function BoardCard({ card, now, drag, filters, onPointerDown }: {
           </span>
         )}
       </div>
+      <CardFacts card={card} />
       <Avatars people={presence.filter((p) => p.cardIds.includes(card.id))} label="Viewing" />
       {movable && (
         <div className="row">
@@ -255,5 +259,41 @@ function ColumnForm({ column, onClose }: { column?: Column; onClose(): void }) {
         </div>
       </form>
     </Dialog>
+  );
+}
+
+function SummaryStrip({ cards, now, overdueOn, onOverdue }: { cards: Card[]; now: Date; overdueOn: boolean; onOverdue(): void }) {
+  const { board } = useWorkspace();
+  const sum = summarize(cards, board!.columns, now);
+  return (
+    <ul className="summary" aria-label="Board summary">
+      <li className="kpi"><span className="kpi-label">Active cards</span><strong>{sum.active}</strong></li>
+      <li className="kpi"><span className="kpi-label">Ready for sale</span><strong>{sum.ready}</strong></li>
+      <li>
+        <button type="button" className="kpi kpi-button" data-alert={sum.overdue > 0} aria-pressed={overdueOn}
+          aria-label={`Overdue alerts: ${sum.overdue}. Show only overdue cards`} onClick={onOverdue}>
+          <span className="kpi-label">Overdue alerts</span><strong>{sum.overdue}</strong>
+        </button>
+      </li>
+      <li className="kpi"><span className="kpi-label">Portfolio value</span><strong>{formatEur(sum.value)}</strong>
+        <span className="caption muted">{sum.priced} of {sum.active} priced</span></li>
+    </ul>
+  );
+}
+
+function CardFacts({ card }: { card: Card }) {
+  const list = checklistOf(card.description);
+  const price = minimumPrice(card.description);
+  if (!list && price === null) return null;
+  return (
+    <div className="facts">
+      {list && (
+        <span className="checklist" title="Checklist">
+          <progress value={list.done} max={list.total} aria-label={`Checklist: ${list.done} of ${list.total} done`} />
+          <span className="caption" aria-hidden="true">{list.done}/{list.total}</span>
+        </span>
+      )}
+      {price !== null && <span className="price caption" title="Minimum price">Min {formatEur(price)}</span>}
+    </div>
   );
 }
