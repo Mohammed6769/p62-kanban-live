@@ -4,6 +4,7 @@ import { navigate, usePath } from '../lib/route.ts';
 import type { User } from '../lib/types.ts';
 import { Banner, ErrorBlock } from '../components/ui.tsx';
 import { Link } from '../components/Link.tsx';
+import { AuthShowcase } from '../components/AuthShowcase.tsx';
 
 type OnSignedIn = (session: { token: string; user: User }) => void;
 
@@ -38,14 +39,20 @@ function useSubmit(send: () => Promise<void>) {
   return { busy, failure, submit };
 }
 
-function Panel({ title, online, children }: { title: string; online: boolean; children: ReactNode }) {
+function Panel({ title, subtitle, online, children }: { title: string; subtitle: string; online: boolean; children: ReactNode }) {
   return (
-    <main className="page centered">
-      <div className="panel sign-in stack">
-        <h1>{title}</h1>
-        {!online && <Banner tone="warning" icon="offline">Offline. Connect to sign in.</Banner>}
-        {children}
-      </div>
+    <main className="auth">
+      <AuthShowcase />
+      <section className="auth-side">
+        <div className="auth-form stack">
+          <header className="stack">
+            <h1>{title}</h1>
+            <p className="muted">{subtitle}</p>
+          </header>
+          {!online && <Banner tone="warning" icon="offline">Offline. Connect to sign in.</Banner>}
+          {children}
+        </div>
+      </section>
     </main>
   );
 }
@@ -60,7 +67,7 @@ export function SignIn({ api, notice, onSignedIn }: { api: Api; notice: string; 
   useEffect(() => { if (path !== '/sign-in') history.replaceState(null, '', '/sign-in'); }, [path]);
   const ready = !!login && !!password;
   return (
-    <Panel title="Sign in" online={online}>
+    <Panel title="Sign in" subtitle="Welcome back. Pick up the pipeline where you left it." online={online}>
       {notice && !failure && <Banner tone="info" icon="alert">{notice}</Banner>}
       {failure !== null && (wrong
         ? <ErrorBlock message={failure.message} />
@@ -94,7 +101,7 @@ export function SignUp({ api, onSignedIn }: { api: Api; onSignedIn: OnSignedIn }
     onSignedIn(await api('POST', '/api/auth/signup', { username, displayName, password })));
   const ready = !!username && !!displayName.trim() && password.length >= MIN_PASSWORD;
   return (
-    <Panel title="Sign up" online={online}>
+    <Panel title="Sign up" subtitle="Create your account to join the team board." online={online}>
       {failure !== null && (refused(failure)
         ? <ErrorBlock message={messageOf(failure)} />
         : <ErrorBlock message="Could not sign up." onRetry={() => void submit()} />)}
@@ -109,7 +116,7 @@ export function SignUp({ api, onSignedIn }: { api: Api; onSignedIn: OnSignedIn }
           <input type="password" value={password} maxLength={200} autoComplete="new-password" aria-describedby="sign-up-why"
             onChange={(e) => setPassword(e.target.value)} />
         </label>
-        <p id="sign-up-why" className="caption muted">Fill in every field. The password needs at least {MIN_PASSWORD} characters.</p>
+        <p id="sign-up-why" className={`caption ${password && password.length < MIN_PASSWORD ? 'invalid' : 'muted'}`} aria-live="polite">Fill in every field. The password needs at least {MIN_PASSWORD} characters.</p>
         <button type="submit" className="primary" disabled={!ready || busy || !online}>{busy ? 'Signing up…' : 'Sign up'}</button>
       </form>
       <p>Already have an account? <Link to="/sign-in">Sign in</Link></p>
@@ -123,7 +130,7 @@ export function AcceptInvite({ api, token, onSignedIn }: { api: Api; token: stri
   const { busy, failure, submit } = useSubmit(async () => onSignedIn(await api('POST', '/api/invites/accept', { token, password })));
   const invalid = failure instanceof ApiError && failure.status === 401;
   return (
-    <Panel title="Accept invite" online={online}>
+    <Panel title="Accept invite" subtitle="Choose a password to join the team board." online={online}>
       {failure !== null && (invalid
         ? (
           <>

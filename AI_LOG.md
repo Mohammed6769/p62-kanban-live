@@ -91,3 +91,12 @@
 - **Checks:** summary unit tests written first. Type check and build passed, API 71/71, web unit 64/64, browser 35/35 in Docker; screenshots regenerated and viewed; no `//` comments in `apps/api` or `apps/web`.
 - **Human review:** approved
 
+
+## 2026-12-02 · Fleet-themed sign-in and sign-up showcase (`feat/auth-fleet-showcase`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** redesign the sign-in and sign-up screens for a heavy-truck dealership and fleet Kanban: split-screen showcase, dark industrial look, inline SVG truck emblem, live-style pipeline preview (Achiziție, Service & RAR, Gata de vânzare, Livrat); keep inputs, labels, keyboard use and tests; no `//` comments; tests pass; PR, merge, rebuild.
+- **Produced:** `AuthShowcase` (decorative, `aria-hidden`), a two-column / stacked `Panel` for Sign in, Sign up and Accept invite, a red hint when the password is under 8 characters, fade-in on screen change (motion-safe). No API, permission or decision change.
+- **AI choices to confirm:** the showcase stays dark in both themes (the form side follows the theme); the pipeline counts are sample numbers, not live data; the Accept invite screen uses the same layout.
+- **Checks:** type check passed, web unit 64/64, browser 35/35 in Docker, screenshots regenerated and viewed (light and dark, 1440 and 360 px), no `//` comments in `apps/web`. No new tests: existing auth tests cover the unchanged behavior.
+- **Human review:** approved
