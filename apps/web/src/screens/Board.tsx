@@ -10,6 +10,7 @@ import { Bell } from '../components/Bell.tsx';
 import { CardLabels } from '../components/CardLabels.tsx';
 import { LabelManager } from '../components/LabelManager.tsx';
 import { Link } from '../components/Link.tsx';
+import { ThemeToggle } from '../components/ThemeToggle.tsx';
 import { MoveMenu } from '../components/MoveMenu.tsx';
 import { ConnectionBanner, DraftNotices, RejectedBanner, useNow } from '../components/Notices.tsx';
 import { Avatars, Confirm, Dialog, ErrorBlock, formatDay, Icon, Popover } from '../components/ui.tsx';
@@ -54,6 +55,7 @@ export function Board() {
         <span className="caption muted">{me.displayName}</span>
         <Avatars people={w.presence} label="Online now" />
         <Bell />
+        <ThemeToggle />
         <Link to="/archived" className="button">Archived cards</Link>
         {invitableRoles(me.role).length > 0 && (
           <Link to="/admin" className="button">{me.role === 'coordinator' ? 'Admin' : 'Invite'}</Link>
@@ -111,7 +113,7 @@ export function Board() {
                   data-column-id={column.id} data-active={column.id === activeId} data-drop={!!dropping}>
                   <div className="column-head">
                     <Icon name="column" />
-                    <h2>{column.name} <span className="muted">({shown.length})</span></h2>
+                    <h2>{column.name} <span className="count">({shown.length})</span></h2>
                     {canManageColumns(me.role) && <ColumnMenu column={column} onRename={() => setColumnDialog({ column })} />}
                   </div>
                   <div className="column-body">
@@ -154,6 +156,7 @@ function BoardCard({ card, now, drag, filters, onPointerDown }: {
   const assignee = users.find((u) => u.id === card.assigneeId)?.displayName;
   return (
     <article className="card" aria-label={card.title} data-card-id={card.id} data-dragging={drag?.card.id === card.id}
+      data-due={overdue ? 'overdue' : isDueSoon(card, now) ? 'soon' : undefined}
       onPointerDown={movable && online ? (e) => onPointerDown(e, card) : undefined}
       onDragStart={(e) => e.preventDefault()}>
       <CardLabels ids={card.labels} />

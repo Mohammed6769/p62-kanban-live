@@ -4,6 +4,7 @@ import { invitableRoles } from '../lib/permissions.ts';
 import type { Role, User } from '../lib/types.ts';
 import { useWorkspace } from '../workspace.tsx';
 import { Link } from '../components/Link.tsx';
+import { ThemeToggle } from '../components/ThemeToggle.tsx';
 import { ConnectionBanner } from '../components/Notices.tsx';
 import { Banner, Confirm, ErrorBlock, formatTime, ROLE_NAMES, Skeleton } from '../components/ui.tsx';
 
@@ -17,6 +18,7 @@ export function Admin() {
       <header className="topbar">
         <Link to="/" className="button">Back to Board</Link>
         <h1>{coordinator ? 'Admin and invites' : 'Invite'}</h1>
+        <ThemeToggle />
       </header>
       <ConnectionBanner />
       {coordinator ? <Manage />
