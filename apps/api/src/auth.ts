@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { transaction } from './db.ts';
 import { AppError } from './errors.ts';
 import type { LoginLimit } from './login-limit.ts';
-import { permissionsFor, requireCoordinator, requirePermission, roleFields, type Account, type Role, type User } from './permissions.ts';
+import { mayGrant, permissionsFor, requireCoordinator, requireGrant, requirePermission, roleFields, type Account, type Role, type User } from './permissions.ts';
 import { id, name, parse, role, text } from './validate.ts';
 import { createWorkspace, DEMO_SLUG, workspaceName } from './workspaces.ts';
 
@@ -132,6 +132,7 @@ export async function invite(pool: pg.Pool, viewer: User, body: unknown) {
     requirePermission(actor, 'can_invite', 'Your role cannot invite people.');
     const input = parse(inviteSchema, body);
     if (input.role === 'coordinator') requireCoordinator(actor, 'Only the Coordinator can invite a Coordinator.');
+    requireGrant(actor, roleFields(input.role));
     const email = input.email ?? null;
     const existing = (await db.query(
       `SELECT id, username, coalesce(display_name, username) AS "displayName", password_hash, deleted_at
@@ -161,7 +162,7 @@ export async function invite(pool: pg.Pool, viewer: User, body: unknown) {
     if (pending) {
       await db.query(
         `INSERT INTO members (board_id, user_id, role) VALUES ($1, $2, $3)
-         ON CONFLICT (board_id, user_id) DO UPDATE SET role = EXCLUDED.role`, [actor.boardId, userId, input.role]);
+         ON CONFLICT (board_id, user_id) DO UPDATE SET role = EXCLUDED.role, custom_role_id = NULL`, [actor.boardId, userId, input.role]);
     }
     await db.query('DELETE FROM invites WHERE user_id = $1 AND board_id = $2', [userId, actor.boardId]);
     const token = newToken();
@@ -190,8 +191,12 @@ export async function acceptInvite(pool: pg.Pool, limit: LoginLimit, ip: string,
     await db.query('SELECT id FROM boards WHERE id = $1 FOR UPDATE', [found.board_id]);
     const used = (await db.query(
       `UPDATE invites SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
-       RETURNING user_id, board_id, role`, [hashToken(input.token)])).rows[0];
+       RETURNING user_id, board_id, role, created_by`, [hashToken(input.token)])).rows[0];
     if (!used) throw invalid();
+    if (used.created_by) {
+      const creator = await userById(db, used.created_by, used.board_id);
+      if (!creator || !creator.permissions.can_invite || !mayGrant(creator, roleFields(used.role))) throw invalid();
+    }
     const account = (await db.query('SELECT username, password_hash FROM users WHERE id = $1 FOR UPDATE', [used.user_id])).rows[0];
     if (account.password_hash) {
       const attempt = limit.take(ip, account.username);
@@ -224,11 +229,15 @@ export async function changeRole(pool: pg.Pool, actorUser: User, body: unknown) 
     if (actor.role !== 'coordinator' && (target.role === 'coordinator' || input.role === 'coordinator')) {
       throw new AppError('forbidden', 'Only the Coordinator can change a Coordinator.');
     }
-    if (input.customRoleId && !(await db.query(
-      'SELECT 1 FROM workspace_roles WHERE id = $1 AND board_id = $2', [input.customRoleId, actor.boardId])).rowCount) {
-      throw new AppError('not_found', 'This role is not available.');
-    }
+    const custom = input.customRoleId
+      ? (await db.query('SELECT id, name, color, permissions FROM workspace_roles WHERE id = $1 AND board_id = $2',
+        [input.customRoleId, actor.boardId])).rows[0]
+      : undefined;
+    if (input.customRoleId && !custom) throw new AppError('not_found', 'This role is not available.');
     const next: Role = input.role ?? 'member';
+    requireGrant(actor, custom
+      ? { role: next, permissions: permissionsFor(next, custom.permissions), customRole: custom }
+      : roleFields(next));
     if (target.role === 'coordinator' && next !== 'coordinator') {
       const others = await db.query(
         `SELECT 1 FROM members m JOIN users u ON u.id = m.user_id

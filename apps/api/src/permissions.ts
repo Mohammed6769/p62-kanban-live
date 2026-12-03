@@ -30,6 +30,28 @@ export const permissionsFor = (role: Role, stored?: Partial<Permissions> | null)
 
 export const roleFields = (role: Role) => ({ role, permissions: permissionsFor(role), customRole: null, siteAdmin: false });
 
+type Holder = Pick<User, 'role' | 'permissions' | 'customRole'>;
+
+/** Flags that, on the Coordinator or a custom role, also allow what a built-in Member never could (see requireElevated). */
+const ELEVATED: Permission[] = ['can_delete_or_archive_cards', 'can_manage_labels', 'can_manage_columns'];
+
+const abilities = ({ role, permissions, customRole }: Holder) => [
+  ...PERMISSIONS.filter((p) => permissions[p]),
+  ...ELEVATED.filter((p) => permissions[p] && (role === 'coordinator' || customRole)).map((p) => `elevated:${p}`),
+];
+
+/** D-015: nobody hands out more than they hold. Only the Coordinator grants Coordinator. */
+export function mayGrant(actor: Holder, granted: Holder): boolean {
+  if (actor.role === 'coordinator') return true;
+  if (granted.role === 'coordinator') return false;
+  const held = new Set(abilities(actor));
+  return abilities(granted).every((ability) => held.has(ability));
+}
+
+export function requireGrant(actor: Holder, granted: Holder): void {
+  if (!mayGrant(actor, granted)) throw new AppError('forbidden', 'You cannot give a role with more permissions than your own.');
+}
+
 export function requireWriter(user: User): void {
   if (user.role === 'guest') throw new AppError('forbidden', 'Guests have read-only access.');
 }

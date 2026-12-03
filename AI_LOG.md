@@ -223,3 +223,12 @@
 - **Not changed:** Q-029 (self-escalation through custom roles) is still open.
 - **Checks:** see PR; no `//` comments in `apps/api` or `apps/web`.
 - **Human review:** approved
+
+## 2026-12-03 · Close the privilege escalation, Q-029 (`fix/q-029-escalation`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** stop anyone assigning or inviting a role with more permissions than their own, or raising their role by accepting an invite; security tests; resolve Q-029.
+- **Produced:** `mayGrant`/`requireGrant` in `permissions.ts`, used by invite, invite acceptance and role change; replacing a pending invite now clears a custom role; five new tests and the former `todo` in `security.test.ts` (written first, 5 failed before the fix); D-015 (supersedes D-013), C-009 (supersedes C-008), Q-029 answered.
+- **AI choices to confirm:** a custom role's delete/archive, label and column flags count as more than a built-in Member's, so a Member cannot hand them out; an invite is refused at acceptance when its creator may no longer grant that role; changing one's own role within one's permissions, and lowering the role of someone with more permissions (not the Coordinator), remain allowed. The web Admin page is unchanged: a refused choice shows the server's message.
+- **Checks:** see PR; no `//` comments in `apps/api` or `apps/web`.
+- **Human review:** approved
