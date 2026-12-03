@@ -15,7 +15,7 @@ export function SiteAdmin({ api, selfId }: { api: Api; selfId: string }) {
   const [failure, setFailure] = useState('');
 
   const load = useCallback(() => {
-    api<Overview>('GET', '/api/admin/overview').then((r) => { setData(r); setLoadFailed(false); }).catch(() => setLoadFailed(true));
+    api<Overview>('GET', '/api/site-admin/overview').then((r) => { setData(r); setLoadFailed(false); }).catch(() => setLoadFailed(true));
   }, [api]);
   useEffect(load, [load]);
 
@@ -35,7 +35,7 @@ export function SiteAdmin({ api, selfId }: { api: Api; selfId: string }) {
   const changeRole = (user: OverviewUser, workspace: OverviewUser['workspaces'][number], role: Role) => setAsking({
     title: 'Change role', action: 'Save role', done: 'Role saved.',
     message: `Change the role of ${user.username} in ${workspace.name} to ${ROLE_NAMES[role]}?`,
-    run: () => api('PATCH', `/api/admin/workspaces/${workspace.id}/members`, { userId: user.id, role }),
+    run: () => api('PATCH', `/api/site-admin/workspaces/${workspace.id}/members`, { userId: user.id, role }),
   });
 
   if (!data) return loadFailed ? <ErrorBlock message="Could not load the site overview." onRetry={load} /> : <Skeleton label="Loading the site overview" />;
@@ -83,7 +83,7 @@ export function SiteAdmin({ api, selfId }: { api: Api; selfId: string }) {
                           onClick={() => setAsking({
                             title: 'Delete account', action: 'Delete account', danger: true, done: 'Account deleted.',
                             message: `Delete ${user.username}? They can no longer sign in and leave every workspace. Their cards, comments and history stay.`,
-                            run: () => api('DELETE', `/api/admin/users/${user.id}`),
+                            run: () => api('DELETE', `/api/site-admin/users/${user.id}`),
                           })}>Delete</button>
                       )}
                     </div>
@@ -110,7 +110,7 @@ export function SiteAdmin({ api, selfId }: { api: Api; selfId: string }) {
                     onClick={() => setAsking({
                       title: 'Delete workspace', action: 'Delete workspace', danger: true, done: 'Workspace deleted.',
                       message: `Delete ${workspace.name}? It disappears for every member. Its cards and history stay in the database.`,
-                      run: () => api('DELETE', `/api/admin/workspaces/${workspace.id}`),
+                      run: () => api('DELETE', `/api/site-admin/workspaces/${workspace.id}`),
                     })}>Delete</button>
                 </td>
               </tr>
@@ -144,7 +144,7 @@ export function SiteAdmin({ api, selfId }: { api: Api; selfId: string }) {
         <ResetPassword user={resetting} onClose={() => setResetting(null)}
           onSet={(password) => {
             setResetting(null);
-            void perform({ done: `New password set for ${resetting.username}.`, run: () => api('POST', `/api/admin/users/${resetting.id}/password`, { password }) });
+            void perform({ done: `New password set for ${resetting.username}.`, run: () => api('POST', `/api/site-admin/users/${resetting.id}/password`, { password }) });
           }} />
       )}
     </>

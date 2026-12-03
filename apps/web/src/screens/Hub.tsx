@@ -26,7 +26,7 @@ export function Hub({ api, user, onOpen, signOut }: Props) {
             <div className="row">
               <h1 className="grow">Your boards</h1>
               <ThemeToggle />
-              {user.siteAdmin && <Link to="/admin" className="button">Admin</Link>}
+              {user.siteAdmin && <Link to="/site-admin" className="button">Site admin</Link>}
               <button type="button" onClick={signOut}>Sign out</button>
             </div>
             <p className="muted row"><Avatar size="sm" user={user} />Signed in as {user.displayName}. Open a board, create one or join with a code.</p>

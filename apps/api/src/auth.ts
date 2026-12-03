@@ -274,34 +274,54 @@ export async function listUsers(pool: pg.Pool, viewer: User) {
   return { users: rows.map(toUser).map(({ email, siteAdmin: _, ...u }) => (viewer.role === 'coordinator' ? { ...u, email } : u)) };
 }
 
+export type Credentials = { username: string; password: string };
+
+/** A dedicated administrator may have single spaces in the name; sign-up and invites never allow them. */
+const adminUsername = z.string().max(50).regex(new RegExp(`^${USERNAME}(?: ${USERNAME})*$`), 'use letters, digits, _ and single spaces, . or - between them');
+
+function configured(account: Credentials | undefined, prefix: string, usernames: z.ZodType<string>) {
+  if (!account?.username && !account?.password) return undefined;
+  if (!account.username || !account.password) throw new Error(`Set both ${prefix}_USERNAME and ${prefix}_PASSWORD in .env, or neither`);
+  parse(z.object({ username: usernames }), account);
+  parse(z.object({ password: newPassword }), account);
+  return account;
+}
+
+/** Creates the account if the name is free. Never changes an existing password. */
+async function ensureAccount(db: pg.PoolClient, account: Credentials, variable: string) {
+  const found = (await db.query(
+    'SELECT id, password_hash, site_admin, deleted_at FROM users WHERE lower(username) = lower($1)', [account.username])).rows[0];
+  const id: string = found?.id ?? (await db.query(
+    'INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id',
+    [account.username, await hashPassword(account.password)])).rows[0].id;
+  const admin = !found || (!found.deleted_at && !!found.password_hash
+    && (found.site_admin || await verifyPassword(account.password, found.password_hash)));
+  if (!admin) console.warn(`The ${variable} account has another password, so it is not a site administrator.`);
+  return { id, admin };
+}
+
 /**
- * Creates the .env Coordinator and puts them in charge of the Demo Fleet workspace. Never changes an existing password.
- * That account is the only site administrator: an account that already had the name gets it only if the .env password is its own.
+ * Creates the .env accounts: the Coordinator of the Demo Fleet workspace and the dedicated site administrator.
+ * These two names are the only site administrators; an account that already had one gets that only if the .env password is its own.
  */
-export async function ensureCoordinator(pool: pg.Pool, first?: { username: string; password: string }) {
-  if (!first?.username && !first?.password) {
-    await pool.query('UPDATE users SET site_admin = false WHERE site_admin');
-    return;
-  }
-  if (!first.username || !first.password) {
-    throw new Error('Set both COORDINATOR_USERNAME and COORDINATOR_PASSWORD in .env, or neither');
-  }
-  parse(inviteSchema.pick({ username: true }), first);
-  const password = parse(z.object({ password: newPassword }), first).password;
-  const passwordHash = await hashPassword(password);
+export async function ensureAdmins(pool: pg.Pool, coordinator?: Credentials, siteAdmin?: Credentials) {
+  const first = configured(coordinator, 'COORDINATOR', username);
+  const dedicated = configured(siteAdmin, 'SITE_ADMIN', adminUsername);
   await transaction(pool, async (db) => {
-    const found = (await db.query(
-      'SELECT id, password_hash, site_admin, deleted_at FROM users WHERE lower(username) = lower($1)', [first.username])).rows[0];
-    const userId: string = found?.id ?? (await db.query(
-      'INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id', [first.username, passwordHash])).rows[0].id;
-    const admin = !found || (!found.deleted_at && !!found.password_hash
-      && (found.site_admin || await verifyPassword(password, found.password_hash)));
-    if (!admin) console.warn('The COORDINATOR_USERNAME account has another password, so it is not the site administrator.');
-    await db.query('UPDATE users SET site_admin = (id = $1 AND $2) WHERE site_admin OR id = $1', [userId, admin]);
-    await db.query(
-      `INSERT INTO members (board_id, user_id, role) SELECT b.id, u.id, 'coordinator' FROM boards b, users u
-       WHERE b.slug = $2 AND b.deleted_at IS NULL AND u.id = $1 AND u.deleted_at IS NULL
-       ON CONFLICT (board_id, user_id) DO NOTHING`, [userId, DEMO_SLUG]);
+    const admins: string[] = [];
+    if (first) {
+      const { id, admin } = await ensureAccount(db, first, 'COORDINATOR_USERNAME');
+      if (admin) admins.push(id);
+      await db.query(
+        `INSERT INTO members (board_id, user_id, role) SELECT b.id, u.id, 'coordinator' FROM boards b, users u
+         WHERE b.slug = $2 AND b.deleted_at IS NULL AND u.id = $1 AND u.deleted_at IS NULL
+         ON CONFLICT (board_id, user_id) DO NOTHING`, [id, DEMO_SLUG]);
+    }
+    if (dedicated) {
+      const { id, admin } = await ensureAccount(db, dedicated, 'SITE_ADMIN_USERNAME');
+      if (admin) admins.push(id);
+    }
+    await db.query('UPDATE users SET site_admin = (id = ANY($1::uuid[])) WHERE site_admin OR id = ANY($1::uuid[])', [admins]);
   });
 }
 

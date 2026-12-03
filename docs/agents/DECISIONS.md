@@ -15,8 +15,8 @@
 - D-007 · Fractional indexing for card order
 - D-008 · Detect conflicts, keep the draft, show both versions
 - D-012 · Custom roles per workspace: a custom role sits on top of Member, with eight permission flags the server enforces
-- D-014 · Workspaces are optional at sign-up, and the .env account is the only site administrator
 - D-015 · KanbanRO boards, join codes and avatars; nobody grants more permissions than they hold
+- D-016 · Optional workspaces; two .env site administrators with their own /site-admin page
 
 ---
 
@@ -96,16 +96,6 @@
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-03
 
-## D-014 · Workspaces are optional at sign-up, and the .env account is the only site administrator
-- **Status:** approved
-- **Date:** 2026-12-03
-- **Rule:** Each board is a workspace; a user may be in several or none, with a role in each (`members`). Anyone can sign up with a username, a display name and a password of at least 8 characters, and chooses whether to create a workspace (default yes: columns To Do, In Progress, Done, labels Bug, Feature, Urgent, Blocked, the user is Coordinator). Without one they land on the hub to join with a code or create one. An invite link adds a person to the inviter's workspace with the invited role: a new account sets a password, an existing one proves it. Users sign in with username or email plus password, with server-side sessions (random tokens stored hashed; sessions and invites last 7 days). The `done` column kind is an ordinary finished column. If `COORDINATOR_USERNAME` and `COORDINATOR_PASSWORD` are set, that account is created at startup as Coordinator of Demo Fleet (`slug` `demo-fleet`) and is the only site administrator; an account that already had the name gets that only if the password matches. `SEED_DEMO=true` fills only Demo Fleet, only while never used. The site administrator sees all accounts, workspaces and active invites, sets new passwords (hashes are never sent to a client), changes built-in roles anywhere, and deletes accounts and workspaces by deactivating them: rows, cards and history stay (D-005). Every board route and WebSocket event acts on one workspace the user belongs to (D-003).
-- **Why:** People who only join others should not get an empty board, and someone must be able to help locked-out users without every Coordinator gaining power over all accounts.
-- **Rejected:** Site administration for every Coordinator (anyone who signs up is one); permanent erasure (breaks append-only history); showing password hashes.
-- **Evidence:** User request and answers, 2026-12-03; `apps/api/src/admin.ts`; `apps/api/migrations/006_site_admin.sql`; C-008
-- **Source:** user · confidence high
-- **Confirmed:** 2026-12-03
-
 ## D-015 · KanbanRO boards, join codes and avatars; nobody grants more permissions than they hold
 - **Status:** approved
 - **Date:** 2026-12-03
@@ -113,5 +103,15 @@
 - **Why:** A Member could give themselves every permission through a custom role (Q-029).
 - **Rejected:** Comparing the eight flags only (misses what a custom role's flags add); letting only the Coordinator assign roles (removes what people who can invite were given).
 - **Evidence:** User request, 2026-12-03; `apps/api/src/permissions.ts` (`mayGrant`); `apps/api/test/security.test.ts`; C-009
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-03
+
+## D-016 · Optional workspaces; two .env site administrators with their own /site-admin page
+- **Status:** approved
+- **Date:** 2026-12-03
+- **Rule:** Each board is a workspace; a user may be in several or none, with a role in each (`members`). Anyone can sign up with a username, a display name and a password of at least 8 characters, and chooses whether to create a workspace (default yes: columns To Do, In Progress, Done, labels Bug, Feature, Urgent, Blocked, the user is Coordinator). Without one they land on the hub to join with a code or create one. An invite link adds a person to the inviter's workspace with the invited role: a new account sets a password, an existing one proves it. Users sign in with username or email plus password, with server-side sessions (random tokens stored hashed; sessions and invites last 7 days). The `done` column kind is an ordinary finished column. If `COORDINATOR_USERNAME` and `COORDINATOR_PASSWORD` are set, that account is created at startup as Coordinator of Demo Fleet (`slug` `demo-fleet`) and is a site administrator. If `SITE_ADMIN_USERNAME` and `SITE_ADMIN_PASSWORD` are set, that account is created without a workspace and is a site administrator too; its name may contain single spaces, which sign-up and invites never allow. These two are the only site administrators; an account that already had either name gets that only if the password matches, and startup never changes an existing password. Credentials live only in the environment. The site view is its own page, `/site-admin`, with `/api/site-admin/*`; `/admin` is per workspace. `SEED_DEMO=true` fills only Demo Fleet, only while never used. The site administrator sees all accounts, workspaces and active invites, sets new passwords (hashes are never sent to a client), changes built-in roles anywhere, and deletes accounts and workspaces by deactivating them: rows, cards and history stay (D-005). Every board route and WebSocket event acts on one workspace the user belongs to (D-003).
+- **Why:** The owner wants a dedicated administrator separate from board coordination, and a page Coordinators do not see.
+- **Rejected:** Hardcoding the administrator's name or password in source (anyone reading the repository would control the site).
+- **Evidence:** User request, 2026-12-03; `apps/api/src/auth.ts` (`ensureAdmins`); `apps/web/src/screens/SitePage.tsx`; C-010
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-03

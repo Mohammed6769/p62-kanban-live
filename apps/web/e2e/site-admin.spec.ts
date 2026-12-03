@@ -52,8 +52,7 @@ test('the site administrator resets a password, changes a role, and deletes an a
   const mate = unique('mate');
   await api('POST', '/api/invites', target.token, { username: mate, role: 'member' });
 
-  const page = await openAs({ token: await signIn(COORDINATOR) }, '/admin');
-  await page.getByRole('button', { name: 'All accounts' }).click();
+  const page = await openAs({ token: await signIn(COORDINATOR) }, '/site-admin');
   const accounts = page.getByRole('region', { name: 'All accounts' });
   const row = accounts.getByRole('row').filter({ hasText: `@${username}` });
   await expect(row).toContainText('Hashed (scrypt)');
@@ -86,9 +85,25 @@ test('the site administrator resets a password, changes a role, and deletes an a
   expect((await login('a-fresh-password')).status).toBe(401);
 });
 
+test('the dedicated site administrator signs in with a spaced name and reaches /site-admin from the hub', async ({ page }) => {
+  await page.goto('/sign-in');
+  await page.getByLabel('Username or email').fill(process.env.SITE_ADMIN_USERNAME!);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('link', { name: 'Site admin' }).click();
+  await expect(page).toHaveURL(/\/site-admin$/);
+  await expect(page.getByRole('region', { name: 'All accounts' })).toContainText(`@${process.env.SITE_ADMIN_USERNAME}`);
+  await expect(page.getByRole('region', { name: 'All workspaces' })).toContainText('Demo Fleet');
+});
+
 test('another workspace Coordinator sees no site administration', async ({ openAs }) => {
   const other = await api('POST', '/api/auth/signup', undefined, { username: unique('plain'), displayName: 'Plain Owner', password: PASSWORD });
   const page = await openAs(other, '/admin');
   await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'All accounts' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'All accounts' })).toHaveCount(0);
+  await page.goto('/site-admin');
+  await expect(page.getByText('Only the site administrator can open this page.')).toBeVisible();
+  await expect(page.getByRole('table')).toHaveCount(0);
+  const refused = await fetch(`${BASE}/api/site-admin/overview`, { headers: { authorization: `Bearer ${other.token}` } });
+  expect(refused.status).toBe(403);
 });

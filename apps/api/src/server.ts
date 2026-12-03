@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import pg from 'pg';
-import { ensureCoordinator } from './auth.ts';
+import { ensureAdmins, type Credentials } from './auth.ts';
 import { migrate } from './db.ts';
 import { seedDemo } from './demo.ts';
 import { createHandler } from './http.ts';
@@ -15,7 +15,9 @@ const PRESENCE_TIMEOUT_MS = 25_000;
 export type AppOptions = {
   databaseUrl: string;
   port: number;
-  coordinator?: { username: string; password: string };
+  coordinator?: Credentials;
+  /** a site administrator with no workspace of its own */
+  siteAdmin?: Credentials;
   /** fills the never-used Demo Fleet workspace with demo trucks */
   demo?: boolean;
   /** built web app to serve next to the API; omitted, nothing is served */
@@ -32,7 +34,7 @@ export async function createApp(options: AppOptions): Promise<App> {
   pool.on('error', (error) => console.error('database connection lost:', error.message));
   try {
     await migrate(pool);
-    await ensureCoordinator(pool, options.coordinator);
+    await ensureAdmins(pool, options.coordinator, options.siteAdmin);
     if (options.demo) await seedDemo(pool);
   } catch (error) {
     await pool.end();
