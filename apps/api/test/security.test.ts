@@ -280,7 +280,7 @@ test('a client cannot open a WebSocket frame larger than the limit', async () =>
   assert.equal(ws.socket.readyState, WebSocket.CLOSED);
 });
 
-test('a member who may invite cannot raise their own permissions through a custom role', { todo: 'Q-029: D-013 allows it today' }, async () => {
+test('a member who may invite cannot raise their own permissions through a custom role', async () => {
   const owner = await signup('rolemaker');
   const helper = await signup('selfserve');
   const h = { 'x-workspace': owner.boardId };
@@ -293,3 +293,79 @@ test('a member who may invite cannot raise their own permissions through a custo
   const res = await t.api('PATCH', `/api/users/${helper.id}/role`, helper.token, { customRoleId: role.id }, h);
   assert.equal(res.status, 403);
 });
+
+const FLAGS = ['can_create_cards', 'can_move_cards', 'can_edit_cards', 'can_delete_or_archive_cards',
+  'can_manage_labels', 'can_manage_columns', 'can_comment', 'can_invite'];
+const only = (...on: string[]) => Object.fromEntries(FLAGS.map((p) => [p, on.includes(p)]));
+const customRole = async (name: string, ...on: string[]) =>
+  (await t.ok('POST', '/api/roles', t.coord, { name, color: 'red', permissions: only(...on) })).role.id as string;
+const give = (token: string, userId: string, body: unknown) => t.api('PATCH', `/api/users/${userId}/role`, token, body);
+
+test('a Member cannot hand out a custom role with more than their own permissions, to anyone', async () => {
+  const member = await t.user('ladder', 'member');
+  const other = await t.user('accomplice2', 'guest');
+  const stronger = [
+    await customRole('Columns', 'can_manage_columns'),
+    await customRole('Deleter', 'can_delete_or_archive_cards'),
+    await customRole('Labeller', 'can_manage_labels'),
+  ];
+  const stored = await t.snapshot();
+  for (const customRoleId of stronger) {
+    for (const target of [member.id, other.id]) {
+      const res = await give(member.token, target, { customRoleId });
+      assert.equal(res.status, 403);
+      assert.match(res.body.error.message, /more permissions than your own/);
+    }
+  }
+  assert.deepEqual(await t.snapshot(), stored);
+  assert.equal((await t.ok('GET', '/api/me', member.token)).user.customRole, null);
+  assert.equal((await t.api('POST', '/api/columns', member.token, { name: 'sneaky' })).status, 403);
+  const weaker = await customRole('Commenter', 'can_comment');
+  assert.equal((await give(member.token, other.id, { customRoleId: weaker })).status, 200);
+  assert.equal((await give(member.token, other.id, { role: 'member' })).status, 200);
+});
+
+test('a custom role that can only invite cannot grant Member, by invite or by role change', async () => {
+  const holder = await t.user('doorman', 'guest');
+  const doorRole = await customRole('Doorman', 'can_invite');
+  await give(t.coord, holder.id, { customRoleId: doorRole });
+  const friend = await t.user('friend2', 'guest');
+  assert.equal((await t.api('POST', '/api/invites', holder.token, { username: 'bigger', role: 'member' })).status, 403);
+  assert.equal((await t.api('POST', '/api/invites', holder.token, { username: 'smaller', role: 'guest' })).status, 201);
+  assert.equal((await give(holder.token, holder.id, { role: 'member' })).status, 403);
+  assert.equal((await give(holder.token, friend.id, { role: 'member' })).status, 403);
+  assert.equal((await give(holder.token, friend.id, { customRoleId: await customRole('Creator', 'can_create_cards') })).status, 403);
+  assert.equal((await give(holder.token, friend.id, { customRoleId: doorRole })).status, 200);
+});
+
+test('an invite stops working when its creator may no longer grant that role', async () => {
+  const creator = await t.user('fading', 'member');
+  const invite = await t.ok('POST', '/api/invites', creator.token, { username: 'puppet', role: 'member' });
+  await give(t.coord, creator.id, { customRoleId: await customRole('Faded', 'can_invite') });
+  const accept = () => t.api('POST', '/api/invites/accept', undefined, { token: invite.inviteToken, password: PASSWORD });
+  assert.equal((await accept()).status, 401);
+  await give(t.coord, creator.id, { role: 'member' });
+  assert.equal((await accept()).status, 200);
+});
+
+test('accepting an invite never raises the role in a workspace the account already belongs to', async () => {
+  const outsider = await signup('doubler');
+  const invite = await t.ok('POST', '/api/invites', t.coord, { username: 'doubler', role: 'coordinator' });
+  const code = (await t.ok('GET', '/api/workspaces/current', t.coord)).workspace.joinCode;
+  const demo = (await t.ok('POST', '/api/workspaces/join', outsider.token, { code })).workspace.id;
+  const accepted = await t.ok('POST', '/api/invites/accept', undefined, { token: invite.inviteToken, password: PASSWORD });
+  const me = await t.api('GET', '/api/me', accepted.token, undefined, { 'x-workspace': demo });
+  assert.equal(me.body.user.role, 'guest');
+  assert.equal((await t.api('POST', '/api/invites', t.coord, { username: 'doubler', role: 'coordinator' })).status, 400);
+});
+
+test('replacing a pending invite leaves no custom role behind', async () => {
+  const member = await t.user('replacer', 'member');
+  await t.ok('POST', '/api/invites', member.token, { username: 'blank', role: 'guest' });
+  const pending = (await t.ok('GET', '/api/users', t.coord)).users.find((u: any) => u.username === 'blank');
+  await give(member.token, pending.id, { customRoleId: await customRole('Note', 'can_comment') });
+  const again = await t.ok('POST', '/api/invites', member.token, { username: 'blank', role: 'guest' });
+  const accepted = await t.ok('POST', '/api/invites/accept', undefined, { token: again.inviteToken, password: PASSWORD });
+  assert.deepEqual([accepted.user.role, accepted.user.customRole], ['guest', null]);
+});
+
