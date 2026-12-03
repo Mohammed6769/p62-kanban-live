@@ -22,7 +22,7 @@ function PermissionBoxes({ label, value, onChange }: { label: string; value: Per
   return (
     <fieldset className="perm-grid" aria-label={label}>
       {PERMISSIONS.map((permission) => (
-        <label key={permission} className="check">
+        <label key={permission} className="perm">
           <input type="checkbox" checked={value[permission]} onChange={(e) => onChange({ ...value, [permission]: e.target.checked })} />
           {PERMISSION_NAMES[permission]}
         </label>
@@ -92,9 +92,13 @@ export function Roles({ onChanged }: { onChanged(): void }) {
       )}
       <form className="stack" aria-label="Create a role" onSubmit={(e) => void create(e)}>
         <h3>New role</h3>
-        <div className="row">
+        <div className="role-head">
           <label className="field grow">Role name<input value={name} maxLength={50} onChange={(e) => setName(e.target.value)} /></label>
           <ColorSelect label="New role color" value={color} onChange={setColor} />
+          <div className="preview" aria-hidden="true">
+            <span className="caption muted">Preview</span>
+            <span className={`label label-${color}`}>{name.trim() || 'Role name'}</span>
+          </div>
         </div>
         <PermissionBoxes label="New role permissions" value={permissions} onChange={setPermissions} />
         <div className="row">
@@ -114,6 +118,7 @@ export function Roles({ onChanged }: { onChanged(): void }) {
 function RoleRow({ role, online, onSave, onDelete }: {
   role: WorkspaceRole; online: boolean; onSave(changes: Partial<Pick<WorkspaceRole, 'name' | 'color' | 'permissions'>>): Promise<boolean>; onDelete(): void;
 }) {
+  const [editing, setEditing] = useState(false);
   const [name, setName] = useState(role.name);
   const [color, setColor] = useState(role.color);
   const [permissions, setPermissions] = useState(role.permissions);
@@ -123,21 +128,39 @@ function RoleRow({ role, online, onSave, onDelete }: {
     ...(color !== role.color && { color }),
     ...(PERMISSIONS.some((p) => permissions[p] !== role.permissions[p]) && { permissions }),
   };
+  const active = PERMISSIONS.filter((p) => role.permissions[p]);
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (await onSave(changes)) setEditing(false);
+  }
   return (
-    <li>
-      <form className="stack panel" aria-label={`Role ${role.name}`} onSubmit={(e) => { e.preventDefault(); void onSave(changes); }}>
-        <div className="row">
-          <label className="field grow">Name of {role.name}<input value={name} maxLength={50} onChange={(e) => setName(e.target.value)} /></label>
-          <ColorSelect label={`Color of ${role.name}`} value={color} onChange={setColor} />
-        </div>
-        <PermissionBoxes label={`Permissions of ${role.name}`} value={permissions} onChange={setPermissions} />
-        <div className="row">
-          <span className="caption muted">{role.memberCount} member{role.memberCount === 1 ? '' : 's'}</span>
-          <span className="grow" />
-          <button type="submit" disabled={!Object.keys(changes).length || !name.trim() || !online}>Save role</button>
-          <button type="button" className="danger" disabled={!online} onClick={onDelete}>Delete role</button>
-        </div>
-      </form>
+    <li className="role-card" aria-label={`Custom role ${role.name}`}>
+      <div className="role-summary">
+        <span className={`label label-${role.color}`}>{role.name}</span>
+        <span className="caption muted">{role.memberCount} member{role.memberCount === 1 ? '' : 's'}</span>
+        <span className="grow" />
+        <button type="button" aria-expanded={editing} aria-label={`Edit role ${role.name}`} onClick={() => setEditing(!editing)}>{editing ? 'Close' : 'Edit'}</button>
+        <button type="button" className="danger" aria-label={`Delete role ${role.name}`} disabled={!online} onClick={onDelete}>Delete</button>
+      </div>
+      <ul className="pills" aria-label={`Active permissions of ${role.name}`}>
+        {active.length ? active.map((p) => <li key={p} className="pill">{PERMISSION_NAMES[p]}</li>) : <li className="caption muted">No permissions</li>}
+      </ul>
+      {editing && (
+        <form className="stack" aria-label={`Role ${role.name}`} onSubmit={(e) => void save(e)}>
+          <div className="role-head">
+            <label className="field grow">Name of {role.name}<input value={name} maxLength={50} onChange={(e) => setName(e.target.value)} /></label>
+            <ColorSelect label={`Color of ${role.name}`} value={color} onChange={setColor} />
+            <div className="preview" aria-hidden="true">
+              <span className="caption muted">Preview</span>
+              <span className={`label label-${color}`}>{name.trim() || 'Role name'}</span>
+            </div>
+          </div>
+          <PermissionBoxes label={`Permissions of ${role.name}`} value={permissions} onChange={setPermissions} />
+          <div className="row">
+            <button type="submit" className="primary" disabled={!Object.keys(changes).length || !name.trim() || !online}>Save role</button>
+          </div>
+        </form>
+      )}
     </li>
   );
 }

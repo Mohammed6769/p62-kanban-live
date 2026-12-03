@@ -16,6 +16,8 @@ test('the Coordinator builds, edits, assigns and deletes a custom role; the memb
   await form.getByLabel('Move cards').check();
   await form.getByRole('button', { name: 'Create role' }).click();
   await expect(roles.getByText('Role created.')).toBeVisible();
+  await expect(roles.getByRole('list', { name: `Active permissions of ${name}` })).toContainText('Move cards');
+  await roles.getByRole('button', { name: `Edit role ${name}` }).click();
   const row = roles.getByRole('form', { name: `Role ${name}` });
   await expect(row.getByLabel('Comment')).toBeChecked();
   await expect(row.getByLabel('Create cards')).not.toBeChecked();
@@ -45,12 +47,12 @@ test('the Coordinator builds, edits, assigns and deletes a custom role; the memb
   await row.getByLabel(`Name of ${name}`).fill(renamed);
   await row.getByLabel('Create cards').check();
   await row.getByRole('button', { name: 'Save role' }).click();
-  await expect(roles.getByRole('form', { name: `Role ${renamed}` })).toBeVisible();
+  await expect(roles.getByRole('listitem', { name: `Custom role ${renamed}` })).toBeVisible();
   await page.reload();
   await expect(page.locator('header [data-role-badge]')).toHaveText(renamed);
   await expect(page.getByRole('button', { name: 'Add card' }).first()).toBeVisible();
 
-  await roles.getByRole('form', { name: `Role ${renamed}` }).getByRole('button', { name: 'Delete role' }).click();
+  await roles.getByRole('button', { name: `Delete role ${renamed}` }).click();
   await expect(confirmDialog(admin)).toContainText('1 member with this role become Members');
   await confirmDialog(admin).getByRole('button', { name: 'Delete role' }).click();
   await expect(admin.getByText('Role deleted.')).toBeVisible();
