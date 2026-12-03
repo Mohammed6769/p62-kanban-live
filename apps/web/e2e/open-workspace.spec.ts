@@ -36,10 +36,10 @@ test('labels are created, renamed, recolored, filtered and deleted on the board,
   await member.getByRole('button', { name: 'Manage labels' }).click();
   const box = dialog(member, 'Board labels');
   await box.getByLabel('New label', { exact: true }).fill(first);
-  await box.getByLabel('New label color').selectOption('purple');
+  await box.getByRole('radiogroup', { name: 'New label color' }).getByRole('radio', { name: 'Purple' }).click();
   await box.getByRole('button', { name: 'Create label' }).click();
   await box.getByLabel(`Name of ${first}`).fill(renamed);
-  await box.getByLabel(`Color of ${first}`).selectOption('teal');
+  await box.getByRole('radiogroup', { name: `Color of ${first}` }).getByRole('radio', { name: 'Teal' }).click();
   await box.getByRole('form', { name: `Label ${first}` }).getByRole('button', { name: 'Save' }).click();
   await expect(box.getByRole('form', { name: `Label ${renamed}` }).locator('.label')).toHaveClass(/label-teal/);
   await expect(box.getByRole('button', { name: 'Delete' })).toHaveCount(0);
