@@ -37,7 +37,7 @@ test('Client B, offline for 30 s, reconnects by itself and shows every change Cl
   await expect(cardIn(column(clientA, CHECK), created)).toBeVisible();
   await expect(cardIn(column(clientA, PREP), existing.title)).toBeVisible();
 
-  await clientB.waitForTimeout(30_000 - (Date.now() - goneAt));
+  await clientB.waitForTimeout(30_050 - (Date.now() - goneAt));
   expect(Date.now() - goneAt).toBeGreaterThanOrEqual(30_000);
   await expect(box.getByText(comment)).toHaveCount(0);
   await expect(clientB.getByRole('article', { name: created, exact: true, includeHidden: true })).toHaveCount(0);
