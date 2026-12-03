@@ -157,3 +157,12 @@
 - **AI choices to confirm:** the layout applies to the Board header only (Admin and Archived keep `.topbar`); on mobile the actions row drops below and the pill stays on the right.
 - **Checks:** see PR; no `//` comments in `apps/web`.
 - **Human review:** approved
+
+## 2026-12-03 · Single Node Web Service on Render (`feat/render-deploy`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** make the app deploy as one Node Web Service: root build, API serving the built web app with SPA fallback, root `npm start`, Render settings in the README.
+- **Produced:** `apps/api/src/static.ts` and a `webDir` option in `server.ts` (`main.ts` turns it on when `apps/web/dist` exists); root `start` script; root `.npmrc` (`include=dev`); README section; `static.test.ts`. No ledger change.
+- **AI choices to confirm:** there is no compile step because Node 26 runs the `.ts` sources (as the Docker image does), so `npm start` runs `node apps/api/src/main.ts`; `.npmrc` `include=dev` so `npm ci` still installs Vite when Render sets `NODE_ENV=production`; the static handler serves only GET and HEAD outside `/api`, `/ws`, `/health`, and unknown files with an extension are 404; `PORT` empty falls back to 3000. Not changed: behind Render the sign-in limit sees the proxy address unless `X-Real-IP` is set, so attempts are counted per login name across all clients.
+- **Checks:** see PR; no `//` comments in `apps/api` or `apps/web`.
+- **Human review:** approved
