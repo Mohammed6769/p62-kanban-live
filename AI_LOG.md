@@ -201,3 +201,13 @@
 - **Seen, not fixed:** `states.spec.ts` "offline on Archived cards and Admin" failed once in a full run ("Could not load users." shown after going offline), then passed 20 of 20 repeats alone. Likely cause, not verified: a user-list reload still in flight when Admin goes offline.
 - **Checks:** see PR; no `//` comments in `apps/api` or `apps/web`.
 - **Human review:** approved
+
+## 2026-12-03 · Security test suite (`test/security-suite`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** a security suite: unauthenticated and forged or expired sessions, cross-workspace isolation, role escalation, append-only history, and HTML/script payload safety.
+- **Produced:** `apps/api/test/security.test.ts` and `apps/web/e2e/xss.spec.ts` (payloads render as text and do not run). No product code changed.
+- **Found, not fixed:** a Member (or any non-Coordinator with `can_invite`) can assign themselves a custom role with more permissions (200). D-013 allows it, so it is recorded as Q-029 with a proposed rule, and kept as a `todo` test.
+- **AI choices to confirm:** the tests follow D-012 and D-013, so a Member inviting `member`/`guest` and changing non-Coordinator roles is not treated as Coordinator-only; the browser test was added because API tests cannot show that a payload does not run.
+- **Checks:** see PR; no `//` comments in `apps/api` or `apps/web`.
+- **Human review:** approved
