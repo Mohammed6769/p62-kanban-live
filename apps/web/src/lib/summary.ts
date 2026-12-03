@@ -1,5 +1,4 @@
-import { isOverdue } from './filters.ts';
-import { isDelivered } from './permissions.ts';
+import { isFinished, isOverdue } from './filters.ts';
 import type { Card, Column } from './types.ts';
 
 export function checklistOf(description: string): { done: number; total: number } | null {
@@ -20,11 +19,12 @@ export const formatEur = (value: number) =>
     .format(value).replace(/^€(.*)$/, '$1 €').replace(/,/g, ' ');
 
 export function summarize(cards: Card[], columns: Column[], now: Date) {
-  const active = cards.filter((c) => !c.archivedAt && !isDelivered(c.columnId, columns));
+  const open = cards.filter((c) => !c.archivedAt);
+  const active = open.filter((c) => !isFinished(c.columnId, columns));
   const prices = active.map((c) => minimumPrice(c.description)).filter((p): p is number => p !== null);
   return {
     active: active.length,
-    ready: active.filter((c) => columns.find((col) => col.id === c.columnId)?.kind === 'ready').length,
+    done: open.length - active.length,
     overdue: active.filter((c) => isOverdue(c, columns, now)).length,
     value: prices.reduce((a, b) => a + b, 0),
     priced: prices.length,

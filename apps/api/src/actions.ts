@@ -16,7 +16,7 @@ function action<S extends z.ZodType>(schema: S, run: (write: Write, user: User, 
   return async (pool, user, input) => {
     requireWriter(user);
     const parsed = parse(schema, input);
-    return userWrite(pool, user.id, (write, current) => run(write, current, parsed));
+    return userWrite(pool, user, (write, current) => run(write, current, parsed));
   };
 }
 

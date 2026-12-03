@@ -11,6 +11,7 @@
 - PATTERN-003 · Web rules live in framework-free modules · candidate
 - PATTERN-004 · Browser tests on a throwaway Compose stack · candidate
 - PATTERN-005 · Theme is a `data-theme` attribute on `<html>` · candidate
+- PATTERN-006 · Every query is scoped by the session's workspace · candidate
 
 ---
 
@@ -39,3 +40,8 @@
 - **Status:** candidate
 - **How:** `apps/web/src/lib/theme.ts` decides the theme (stored choice, else `prefers-color-scheme`); `main.tsx` sets `data-theme` before the first render and `tokens.css` overrides the color tokens under `:root[data-theme='dark']`. Components never read the theme.
 - **Example:** `apps/web/src/lib/theme.ts`, `apps/web/src/components/ThemeToggle.tsx`
+
+## PATTERN-006 · Every query is scoped by the session's workspace
+- **Status:** candidate
+- **How:** `sessionUser` resolves the active workspace (`X-Workspace` or `hello.boardId`, else the first membership) and puts `boardId` and the per-workspace `role` on `User`. Writes go through `userWrite` (locks that board row); reads take `user.boardId`; every SQL on `cards`, `columns`, `labels`, `members`, `event_log` filters `board_id`. A new route or action copies this and adds a cross-workspace case to `apps/api/test/workspaces.test.ts`.
+- **Example:** `apps/api/src/write.ts`, `apps/api/src/cards.ts`, `apps/api/test/workspaces.test.ts`

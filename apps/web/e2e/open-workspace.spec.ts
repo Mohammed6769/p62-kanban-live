@@ -1,6 +1,6 @@
 import { api, boardData, cardIn, CHECK, column, confirmDialog, COORDINATOR, dialog, expect, makeCard, makeUser, PASSWORD, signIn, test, unique } from './helpers.ts';
 
-test('anyone can sign up as a Member, who can invite Members and Guests only', async ({ page }) => {
+test('anyone can sign up and becomes the Coordinator of their own board, who invites from Admin', async ({ page }) => {
   const username = unique('signup');
   await page.goto('/');
   await page.getByRole('link', { name: 'Create an account' }).click();
@@ -17,11 +17,10 @@ test('anyone can sign up as a Member, who can invite Members and Guests only', a
   await submit.click();
   await expect(page.getByRole('heading', { name: 'Board', exact: true })).toBeVisible();
   await expect(page.getByText(`Dana ${username}`, { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Filters' })).toContainText('Bug');
 
-  await page.getByRole('link', { name: 'Invite' }).click();
-  await expect(page.getByLabel('Role', { exact: true }).getByRole('option')).toHaveText(['Choose a role', 'Member', 'Guest']);
-  await expect(page.getByRole('table')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Admin' }).click();
+  await expect(page.getByLabel('Role', { exact: true }).getByRole('option')).toHaveText(['Choose a role', 'Coordinator', 'Member', 'Guest']);
   await page.getByLabel('Username', { exact: true }).fill(unique('friend'));
   await page.getByLabel('Role', { exact: true }).selectOption('guest');
   await page.getByRole('button', { name: 'Invite user' }).click();

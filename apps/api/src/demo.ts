@@ -3,6 +3,7 @@ import { createCard, moveCard, updateCard } from './cards.ts';
 import { addComment } from './comments.ts';
 import type { User } from './permissions.ts';
 import { systemWrite, type Write } from './write.ts';
+import { DEMO_SLUG } from './workspaces.ts';
 
 const PEOPLE = [
   { username: 'andrei', displayName: 'Andrei Pop (demo)' },
@@ -151,26 +152,31 @@ type Context = {
   people: Map<string, User>; labels: Map<string, string>; columns: string[]; coordinator: User | undefined; now: Date;
 };
 
-/** Fills a board that has never been used. Demo people have no password, so nobody can sign in as them. */
+/** Fills the Demo Fleet workspace if it has never been used. Demo people have no password, so nobody can sign in as them. */
 export async function seedDemo(pool: pg.Pool, now = new Date()) {
-  await systemWrite(pool, async (write) => {
+  const demo = (await pool.query('SELECT id FROM boards WHERE slug = $1', [DEMO_SLUG])).rows[0];
+  if (!demo) return;
+  await systemWrite(pool, demo.id, async (write) => {
     const { db, boardId } = write;
-    if (Number((await db.query('SELECT last_seq FROM boards')).rows[0].last_seq) > 0) return;
+    if (Number((await db.query('SELECT last_seq FROM boards WHERE id = $1', [boardId])).rows[0].last_seq) > 0) return;
     const taken = await db.query('SELECT 1 FROM users WHERE lower(username) = ANY($1)', [PEOPLE.map((p) => p.username)]);
     if (taken.rowCount) return;
     const people = new Map<string, User>();
     for (const { username, displayName } of PEOPLE) {
       const { rows } = await db.query(
-        `INSERT INTO users (username, display_name, role) VALUES ($1, $2, 'member') RETURNING id`, [username, displayName]);
-      people.set(username, { id: rows[0].id, username, displayName, email: null, role: 'member' });
+        `INSERT INTO users (username, display_name) VALUES ($1, $2) RETURNING id`, [username, displayName]);
+      await db.query(`INSERT INTO members (board_id, user_id, role) VALUES ($1, $2, 'member')`, [boardId, rows[0].id]);
+      people.set(username, { id: rows[0].id, username, displayName, email: null, role: 'member', boardId });
     }
     await db.query('INSERT INTO labels (board_id, name, color) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [boardId, 'Verificat', 'teal']);
-    const labels = new Map<string, string>((await db.query('SELECT id, name FROM labels')).rows.map((l) => [l.name, l.id]));
-    const columns: string[] = (await db.query('SELECT id FROM columns ORDER BY position_key')).rows.map((c) => c.id);
+    const labels = new Map<string, string>(
+      (await db.query('SELECT id, name FROM labels WHERE board_id = $1', [boardId])).rows.map((l) => [l.name, l.id]));
+    const columns: string[] = (await db.query(
+      'SELECT id FROM columns WHERE board_id = $1 ORDER BY position_key', [boardId])).rows.map((c) => c.id);
     const row = (await db.query(
-      `SELECT id, username, coalesce(display_name, username) AS "displayName" FROM users
-       WHERE role = 'coordinator' AND password_hash IS NOT NULL ORDER BY created_at LIMIT 1`)).rows[0];
-    const coordinator: User | undefined = row && { ...row, email: null, role: 'coordinator' };
+      `SELECT u.id, u.username, coalesce(u.display_name, u.username) AS "displayName" FROM members m JOIN users u ON u.id = m.user_id
+       WHERE m.board_id = $1 AND m.role = 'coordinator' AND u.password_hash IS NOT NULL ORDER BY m.joined_at LIMIT 1`, [boardId])).rows[0];
+    const coordinator: User | undefined = row && { ...row, email: null, role: 'coordinator', boardId };
 
     const context: Context = { people, labels, columns, coordinator, now };
     for (const [index, truck] of TRUCKS.entries()) await addTruck(write.as, truck, index, context);

@@ -35,6 +35,7 @@
 - Q-024 · Which roles may a Member invite? · _answered_
 - Q-025 · Who manages board labels? · _answered_
 - Q-026 · Can columns be deleted? · _answered_
+- Q-027 · Does every sign-up share one board, or get its own workspace? · _answered_
 
 ---
 
@@ -261,7 +262,7 @@
 - **Question:** Should accounts stay invite-only, and how does the first Coordinator exist with open sign-up?
 - **Proposed answer:**
 - **Answer:** (2026-12-01) Open sign-up beside invites. The `.env` Coordinator is optional: if set, all sign-ups are Members; if blank, the first sign-up is Coordinator. The display name appears in the header, Admin and people lists; @mentions and history keep usernames. Demo people have no password and do not count as registered.
-- **Recorded as:** D-010, C-004
+- **Recorded as:** D-010, C-004; the first-Coordinator rule is replaced by Q-027 (D-011, C-005)
 - **Confirmed:** 2026-12-01
 
 ## Q-024 · Which roles may a Member invite?
@@ -293,3 +294,13 @@
 - **Answer:** (2026-12-01) Only the Coordinator. Any column, including the three with rules, whose rules then stop applying; restore then uses the first non-delivered column. The last non-delivered column stays. A column must have no unarchived cards; its archived cards move to the first other non-delivered column.
 - **Recorded as:** BOARD.md, CONTEXT.md, C-004
 - **Confirmed:** 2026-12-01
+
+## Q-027 · Does every sign-up share one board, or get its own workspace?
+- **Status:** answered
+- **Blocks:** nothing
+- **Who answers:** Mohammed6769
+- **Question:** The app should serve any team. Who sees the 40-truck demo data, and who owns a new user's board?
+- **Proposed answer:**
+- **Answer:** (2026-12-02) Each user gets their own workspace with default columns and labels and is its Coordinator. Several workspaces per user, with a switcher. An existing account may accept an invite to another workspace. A plain `done` column kind is added. The `.env` Coordinator owns the Demo Fleet workspace, the only place with the truck data. The summary strip shows Portfolio value only when cards carry a "Minimum price … EUR" amount.
+- **Recorded as:** D-011, C-005
+- **Confirmed:** 2026-12-02

@@ -8,6 +8,7 @@ import type { LoginLimit } from './login-limit.ts';
 import { listNotifications } from './notifications.ts';
 import type { User } from './permissions.ts';
 import { id } from './validate.ts';
+import { listWorkspaces } from './workspaces.ts';
 import type { Hub } from './ws.ts';
 
 const MAX_BODY = 100_000;
@@ -63,16 +64,17 @@ export function createHandler(pool: pg.Pool, hub: () => Hub, loginLimit: LoginLi
     }],
     read('/api/me', async ({ user }) => ({ user })),
     read('/api/users', ({ user }) => auth.listUsers(pool, user)),
-    read('/api/board', () => getBoard(pool)),
-    read('/api/cards/archived', () => getArchived(pool)),
-    read('/api/cards/:id', async ({ param }) => {
+    read('/api/workspaces', ({ user }) => listWorkspaces(pool, user.id)),
+    read('/api/board', ({ user }) => getBoard(pool, user.boardId)),
+    read('/api/cards/archived', ({ user }) => getArchived(pool, user.boardId)),
+    read('/api/cards/:id', async ({ user, param }) => {
       if (!id.safeParse(param).success) throw new AppError('not_found', 'This card is not available.');
-      return getCard(pool, param);
+      return getCard(pool, user.boardId, param);
     }),
     read('/api/notifications', ({ user }) => listNotifications(pool, user)),
-    ['POST', path('/api/invites'), async ({ user, body }) => ({ status: 201, body: await auth.invite(pool, user.id, body) })],
+    ['POST', path('/api/invites'), async ({ user, body }) => ({ status: 201, body: await auth.invite(pool, user, body) })],
     ['PATCH', path('/api/users/:id/role'), async ({ user, body, param }) =>
-      ({ body: await auth.changeRole(pool, user.id, { ...body, userId: param }) })],
+      ({ body: await auth.changeRole(pool, user, { ...body, userId: param }) })],
     change('POST', '/api/cards', 'card.create'),
     change('PATCH', '/api/cards/:id', 'card.update', 'cardId'),
     change('DELETE', '/api/cards/:id', 'card.delete', 'cardId'),
@@ -100,12 +102,15 @@ export function createHandler(pool: pg.Pool, hub: () => Hub, loginLimit: LoginLi
     }
     if (method === 'POST' && pathname === '/api/auth/login') return { body: await auth.login(pool, loginLimit, clientIp(req), await readBody(req)) };
     if (method === 'POST' && pathname === '/api/auth/signup') return { status: 201, body: await auth.signup(pool, await readBody(req)) };
-    if (method === 'POST' && pathname === '/api/invites/accept') return { body: await auth.acceptInvite(pool, await readBody(req)) };
+    if (method === 'POST' && pathname === '/api/invites/accept') return { body: await auth.acceptInvite(pool, loginLimit, clientIp(req), await readBody(req)) };
 
     const token = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1];
     const tokenHash = token ? auth.hashToken(token) : '';
-    const user = token ? await auth.sessionUser(pool, tokenHash) : undefined;
+    const wanted = req.headers['x-workspace'];
+    const workspace = typeof wanted === 'string' && id.safeParse(wanted).success ? wanted : undefined;
+    const user = token ? await auth.sessionUser(pool, tokenHash, workspace) : undefined;
     if (!user) throw new AppError('unauthorized', 'Sign in again.');
+    if (wanted !== undefined && user.boardId !== wanted) throw new AppError('forbidden', 'You are not in this workspace.');
     for (const [routeMethod, pattern, run] of routes) {
       const match = method === routeMethod && pattern.exec(pathname);
       if (match) {

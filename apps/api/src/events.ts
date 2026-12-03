@@ -26,8 +26,8 @@ export async function appendEvent(
   );
 }
 
-export async function eventsAfter(pool: pg.Pool, seq: number, limit: number): Promise<BoardEvent[]> {
-  const { rows } = await pool.query(`${SELECT} WHERE e.seq > $1 ORDER BY e.seq LIMIT $2`, [seq, limit]);
+export async function eventsAfter(pool: pg.Pool, boardId: string, seq: number, limit: number): Promise<BoardEvent[]> {
+  const { rows } = await pool.query(`${SELECT} WHERE e.board_id = $1 AND e.seq > $2 ORDER BY e.seq LIMIT $3`, [boardId, seq, limit]);
   return rows.map(toEvent);
 }
 
@@ -36,6 +36,6 @@ export async function cardHistory(db: pg.PoolClient, cardId: string): Promise<Bo
   return rows.map(toEvent);
 }
 
-export async function lastSeq(pool: pg.Pool): Promise<number> {
-  return Number((await pool.query('SELECT last_seq FROM boards')).rows[0].last_seq);
+export async function lastSeq(pool: pg.Pool, boardId: string): Promise<number> {
+  return Number((await pool.query('SELECT last_seq FROM boards WHERE id = $1', [boardId])).rows[0].last_seq);
 }

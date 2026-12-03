@@ -13,6 +13,7 @@ type SocketLike = {
 type Options = {
   url: string;
   token: string;
+  boardId?: string;
   lastSeq(): number;
   socket?: (url: string) => SocketLike;
   onStatus(status: Status): void;
@@ -66,7 +67,7 @@ export function connectLive(options: Options) {
       if (Date.now() - heard >= SILENCE_MS) return reconnect();
       if (ready) send({ type: 'heartbeat' });
     }, HEARTBEAT_MS);
-    current.onopen = () => send({ type: 'hello', token: options.token, lastSeq: options.lastSeq() });
+    current.onopen = () => send({ type: 'hello', token: options.token, boardId: options.boardId, lastSeq: options.lastSeq() });
     current.onmessage = ({ data }: { data: string }) => {
       heard = Date.now();
       const message = JSON.parse(data);

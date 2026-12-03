@@ -7,18 +7,22 @@ import { hashToken, sessionUser } from './auth.ts';
 import { AppError, toAppError } from './errors.ts';
 import { eventsAfter, lastSeq } from './events.ts';
 import { presenceList, type Present } from './presence.ts';
+import type { User } from './permissions.ts';
 import { id, parse, text } from './validate.ts';
 import type { Published } from './write.ts';
 
 const REPLAY_PAGE = 500;
 const CLOSE = { badHello: 4400, unauthorized: 4401, timeout: 4408 };
 
-const helloSchema = z.object({ type: z.literal('hello'), token: text(200), lastSeq: z.int().nonnegative().optional() });
+const helloSchema = z.object({
+  type: z.literal('hello'), token: text(200), boardId: id.optional(), lastSeq: z.int().nonnegative().optional(),
+});
 const viewSchema = z.object({ cardId: id.nullable() });
 
 type Connection = Present & {
   socket: WebSocket;
   tokenHash: string;
+  boardId: string;
   /** seq of the last event sent on this socket */
   cursor: number;
   /** outgoing events and notifications, one at a time, so order is kept */
@@ -32,32 +36,33 @@ const send = (socket: WebSocket, message: unknown) => {
 export function createHub(server: Server, pool: pg.Pool, timeoutMs: number) {
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 100_000 });
   const connections = new Set<Connection>();
-  let lastPresence = '';
+  const lastPresence = new Map<string, string>();
 
-  function broadcastPresence(joined?: Connection) {
-    const users = presenceList(connections);
+  function broadcastPresence(boardId: string, joined?: Connection) {
+    const here = [...connections].filter((c) => c.boardId === boardId);
+    const users = presenceList(here);
     const serialized = JSON.stringify(users);
-    const changed = serialized !== lastPresence;
-    lastPresence = serialized;
-    for (const c of changed ? connections : joined ? [joined] : []) send(c.socket, { type: 'presence', users });
+    const changed = serialized !== lastPresence.get(boardId);
+    lastPresence.set(boardId, serialized);
+    for (const c of changed ? here : joined ? [joined] : []) send(c.socket, { type: 'presence', users });
   }
 
   function drop(connection: Connection, code: number) {
-    if (connections.delete(connection)) broadcastPresence();
+    if (connections.delete(connection)) broadcastPresence(connection.boardId);
     connection.socket.close(code);
   }
 
-  /** Re-reads the session and role. Closes the socket when the session is gone. */
-  async function refresh(connection: Connection): Promise<boolean> {
-    const user = await sessionUser(pool, connection.tokenHash);
-    if (!user) {
+  /** Re-reads the session and role. Closes the socket when the session or the membership is gone. */
+  async function refresh(connection: Connection): Promise<User | undefined> {
+    const user = await sessionUser(pool, connection.tokenHash, connection.boardId);
+    if (!user || user.boardId !== connection.boardId) {
       drop(connection, CLOSE.unauthorized);
-      return false;
+      return undefined;
     }
     connection.username = user.username;
     connection.displayName = user.displayName;
     connection.role = user.role;
-    return true;
+    return user;
   }
 
   function queue(connection: Connection, task: () => Promise<void>): Promise<void> {
@@ -70,7 +75,7 @@ export function createHub(server: Server, pool: pg.Pool, timeoutMs: number) {
   /** Sends every logged event after the cursor. Replay and live delivery are the same path. */
   const pump = (connection: Connection) => queue(connection, async () => {
     for (;;) {
-      const events = await eventsAfter(pool, connection.cursor, REPLAY_PAGE);
+      const events = await eventsAfter(pool, connection.boardId, connection.cursor, REPLAY_PAGE);
       for (const event of events) {
         send(connection.socket, { type: 'event', event });
         connection.cursor = event.seq;
@@ -84,16 +89,16 @@ export function createHub(server: Server, pool: pg.Pool, timeoutMs: number) {
     const parsed = helloSchema.safeParse(message);
     if (!parsed.success) return void socket.close(CLOSE.badHello);
     const tokenHash = hashToken(parsed.data.token);
-    const user = await sessionUser(pool, tokenHash);
-    if (!user) return void socket.close(CLOSE.unauthorized);
-    const head = await lastSeq(pool);
+    const user = await sessionUser(pool, tokenHash, parsed.data.boardId);
+    if (!user || (parsed.data.boardId && user.boardId !== parsed.data.boardId)) return void socket.close(CLOSE.unauthorized);
+    const head = await lastSeq(pool, user.boardId);
     if ((parsed.data.lastSeq ?? 0) > head) {
       send(socket, { type: 'error', error: new AppError('invalid', 'lastSeq is ahead of the server. Reload the board.') });
       return void socket.close(CLOSE.badHello);
     }
     if (socket.readyState !== WebSocket.OPEN) return;
     const connection: Connection = {
-      socket, tokenHash, userId: user.id, username: user.username, displayName: user.displayName, role: user.role, cardId: null,
+      socket, tokenHash, boardId: user.boardId, userId: user.id, username: user.username, displayName: user.displayName, role: user.role, cardId: null,
       cursor: parsed.data.lastSeq ?? head, outbox: Promise.resolve(),
     };
     send(socket, { type: 'ready', user, lastSeq: head });
@@ -101,21 +106,20 @@ export function createHub(server: Server, pool: pg.Pool, timeoutMs: number) {
     joined(connection);
     await pump(connection);
     send(socket, { type: 'replay.done' });
-    if (connections.has(connection)) broadcastPresence(connection);
+    if (connections.has(connection)) broadcastPresence(connection.boardId, connection);
   }
 
   async function handle(connection: Connection, message: any) {
     const requestId = typeof message?.requestId === 'string' ? message.requestId : undefined;
     try {
-      const user = await sessionUser(pool, connection.tokenHash);
-      if (!user) return drop(connection, CLOSE.unauthorized);
+      const user = await refresh(connection);
+      if (!user) return;
       if (message?.type === 'heartbeat') {
-        await refresh(connection);
         send(connection.socket, { type: 'heartbeat.ack' });
-        broadcastPresence();
+        broadcastPresence(connection.boardId);
       } else if (message?.type === 'presence.view') {
         connection.cardId = parse(viewSchema, message).cardId;
-        broadcastPresence();
+        broadcastPresence(connection.boardId);
       } else {
         const { result, published } = await findAction(message?.type)(pool, user, message);
         send(connection.socket, { type: 'ok', requestId, result });
@@ -152,13 +156,14 @@ export function createHub(server: Server, pool: pg.Pool, timeoutMs: number) {
     socket.on('error', () => socket.terminate());
     socket.on('close', () => {
       clearTimeout(silence);
-      if (connection && connections.delete(connection)) broadcastPresence();
+      if (connection && connections.delete(connection)) broadcastPresence(connection.boardId);
     });
   });
 
   /** Call after a commit: pushes new events to everyone and notifications to their recipients. */
-  function publish({ notifications }: Published) {
+  function publish({ boardId, notifications }: Published) {
     for (const connection of connections) {
+      if (connection.boardId !== boardId) continue;
       void pump(connection);
       for (const { userId, ...notification } of notifications) {
         if (userId === connection.userId) {
