@@ -4,6 +4,7 @@ import type { User, WorkspaceInfo } from '../lib/types.ts';
 import { AuthShowcase } from '../components/AuthShowcase.tsx';
 import { Avatar, Banner, ErrorBlock, ROLE_NAMES, Skeleton } from '../components/ui.tsx';
 import { ThemeToggle } from '../components/ThemeToggle.tsx';
+import { Link } from '../components/Link.tsx';
 
 type Props = { api: Api; user: User; onOpen(boardId: string): void; signOut(): void };
 
@@ -25,11 +26,13 @@ export function Hub({ api, user, onOpen, signOut }: Props) {
             <div className="row">
               <h1 className="grow">Your boards</h1>
               <ThemeToggle />
+              {user.siteAdmin && <Link to="/admin" className="button">Admin</Link>}
               <button type="button" onClick={signOut}>Sign out</button>
             </div>
             <p className="muted row"><Avatar size="sm" user={user} />Signed in as {user.displayName}. Open a board, create one or join with a code.</p>
           </header>
           {loadFailed && <ErrorBlock message="Could not load your boards." onRetry={load} />}
+          {boards?.length === 0 && <p className="muted">You are not in a workspace yet. Join one with an invite code, or create your own.</p>}
           {!boards ? !loadFailed && <Skeleton label="Loading boards" /> : (
             <ul className="hub-boards" aria-label="Your boards">
               {boards.map((board) => (

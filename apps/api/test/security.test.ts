@@ -35,6 +35,8 @@ const protectedRoutes: [string, string][] = [
   ['POST', '/api/labels'], ['PATCH', `/api/labels/${NIL}`], ['DELETE', `/api/labels/${NIL}`],
   ['GET', '/api/roles'], ['GET', '/api/roles/assignable'], ['POST', '/api/roles'], ['PATCH', `/api/roles/${NIL}`], ['DELETE', `/api/roles/${NIL}`],
   ['GET', '/api/notifications'], ['POST', '/api/notifications/read-all'], ['POST', `/api/notifications/${NIL}/read`],
+  ['GET', '/api/admin/overview'], ['POST', `/api/admin/users/${NIL}/password`], ['DELETE', `/api/admin/users/${NIL}`],
+  ['DELETE', `/api/admin/workspaces/${NIL}`], ['PATCH', `/api/admin/workspaces/${NIL}/members`],
 ];
 
 async function allRefused(token: string | undefined, headers?: Record<string, string>) {

@@ -24,7 +24,7 @@ docker compose up -d --build --wait
 ```
 Web: http://localhost:8081 (proxies `/api` and `/ws`). API: http://localhost:3000. The protocol is in [CONTRACTS.md](docs/agents/CONTRACTS.md) (C-005).
 
-Sign in as the `.env` Coordinator (it owns the Demo Fleet workspace with the 40-truck demo data), or choose "Create an account": every sign-up gets its own clean workspace and is its Coordinator. To invite someone, open Admin (Coordinator) or Invite (Member) and give them the link; they set a password through it, or enter their current one if they already have an account. People in several workspaces get a Workspace switcher.
+Sign in as the `.env` Coordinator (it owns the Demo Fleet workspace with the 40-truck demo data and is the only site administrator: Admin → All accounts), or choose "Create an account": a workspace of your own is optional, and you can join one with its code. To invite someone, open Admin (Coordinator) or Invite (Member) and give them the link; they set a password through it, or enter their current one if they already have an account. Switch workspaces with the Boards button.
 
 In the never-used Demo Fleet workspace only, Compose adds demo trucks, comments and labels (`SEED_DEMO`, on by default). The demo people have no password. Deleted demo cards do not come back. `docker compose down -v` erases all data, and the next start seeds again.
 

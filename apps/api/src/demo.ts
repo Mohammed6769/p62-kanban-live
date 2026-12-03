@@ -154,7 +154,7 @@ type Context = {
 
 /** Fills the Demo Fleet workspace if it has never been used. Demo people have no password, so nobody can sign in as them. */
 export async function seedDemo(pool: pg.Pool, now = new Date()) {
-  const demo = (await pool.query('SELECT id FROM boards WHERE slug = $1', [DEMO_SLUG])).rows[0];
+  const demo = (await pool.query('SELECT id FROM boards WHERE slug = $1 AND deleted_at IS NULL', [DEMO_SLUG])).rows[0];
   if (!demo) return;
   await systemWrite(pool, demo.id, async (write) => {
     const { db, boardId } = write;

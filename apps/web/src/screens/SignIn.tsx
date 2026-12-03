@@ -97,11 +97,15 @@ export function SignUp({ api, onSignedIn }: { api: Api; onSignedIn: OnSignedIn }
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
-  const { busy, failure, submit } = useSubmit(async () =>
-    onSignedIn(await api('POST', '/api/auth/signup', { username, displayName, password })));
-  const ready = !!username && !!displayName.trim() && password.length >= MIN_PASSWORD;
+  const [createWorkspace, setCreateWorkspace] = useState(true);
+  const [workspaceName, setWorkspaceName] = useState('');
+  const chosen = workspaceName.trim();
+  const { busy, failure, submit } = useSubmit(async () => onSignedIn(await api('POST', '/api/auth/signup', {
+    username, displayName, password, createWorkspace, ...(createWorkspace && chosen && { workspaceName: chosen }),
+  })));
+  const ready = !!username && !!displayName.trim() && password.length >= MIN_PASSWORD && (!createWorkspace || chosen.length !== 1);
   return (
-    <Panel title="Sign up" subtitle="Create your account and your own board in seconds." online={online}>
+    <Panel title="Sign up" subtitle="Create your account. A workspace of your own is optional." online={online}>
       {failure !== null && (refused(failure)
         ? <ErrorBlock message={messageOf(failure)} />
         : <ErrorBlock message="Could not sign up." onRetry={() => void submit()} />)}
@@ -117,6 +121,16 @@ export function SignUp({ api, onSignedIn }: { api: Api; onSignedIn: OnSignedIn }
             onChange={(e) => setPassword(e.target.value)} />
         </label>
         <p id="sign-up-why" className={`caption ${password && password.length < MIN_PASSWORD ? 'invalid' : 'muted'}`} aria-live="polite">Fill in every field. The password needs at least {MIN_PASSWORD} characters.</p>
+        <fieldset className="choice">
+          <legend>Workspace</legend>
+          <label className="check"><input type="radio" name="start" checked={createWorkspace} onChange={() => setCreateWorkspace(true)} />Create a new Kanban workspace</label>
+          <label className="check"><input type="radio" name="start" checked={!createWorkspace} onChange={() => setCreateWorkspace(false)} />Just create my account, I will join with an invite code</label>
+        </fieldset>
+        {createWorkspace && (
+          <label className="field">Workspace name (optional)
+            <input value={workspaceName} maxLength={60} onChange={(e) => setWorkspaceName(e.target.value)} />
+          </label>
+        )}
         <button type="submit" className="primary" disabled={!ready || busy || !online}>{busy ? 'Signing up…' : 'Sign up'}</button>
       </form>
       <p>Already have an account? <Link to="/sign-in">Sign in</Link></p>

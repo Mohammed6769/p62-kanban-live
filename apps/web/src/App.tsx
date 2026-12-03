@@ -8,6 +8,7 @@ import { Board } from './screens/Board.tsx';
 import { Archived } from './screens/Archived.tsx';
 import { Admin } from './screens/Admin.tsx';
 import { Hub } from './screens/Hub.tsx';
+import { SitePage } from './screens/SitePage.tsx';
 import { CardDetail } from './screens/CardDetail.tsx';
 import { WorkspaceProvider } from './workspace.tsx';
 
@@ -38,8 +39,9 @@ export function App() {
   const ended = useCallback(() => forget('Sign in again.'), [forget]);
   const api = useMemo(() => createApi(() => tokenRef.current, ended, () => workspaceRef.current), [ended]);
 
-  const remember = useCallback((boardId: string) => {
-    localStorage.setItem(WORKSPACE, boardId);
+  const remember = useCallback((boardId: string | null) => {
+    if (boardId) localStorage.setItem(WORKSPACE, boardId);
+    else localStorage.removeItem(WORKSPACE);
     workspaceRef.current = boardId;
   }, []);
 
@@ -50,7 +52,7 @@ export function App() {
     setToken(next.token);
     setSession(next);
     setNotice('');
-    navigate(to);
+    navigate(next.user.boardId ? to : '/workspaces');
   }, [remember]);
 
   const switchWorkspace = useCallback((boardId: string) => {
@@ -95,7 +97,10 @@ export function App() {
       </main>
     );
   }
-  if (path === '/workspaces') return <Hub api={api} user={session.user} onOpen={switchWorkspace} signOut={signOut} />;
+  if (path === '/admin' && session.user.siteAdmin && !session.user.boardId) return <SitePage api={api} user={session.user} />;
+  if (path === '/workspaces' || path === '/accept-invite' || !session.user.boardId) {
+    return <Hub api={api} user={session.user} onOpen={switchWorkspace} signOut={signOut} />;
+  }
   return (
     <WorkspaceProvider key={`${session.token}:${session.user.boardId}`} api={api} token={session.token} user={session.user}
       onSessionEnded={ended} signOut={signOut} onSwitch={switchWorkspace}>

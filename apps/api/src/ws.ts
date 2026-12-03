@@ -175,6 +175,12 @@ export function createHub(server: Server, pool: pg.Pool, timeoutMs: number) {
 
   return {
     publish,
+    closeUser(userId: string, keepTokenHash?: string) {
+      for (const c of connections) if (c.userId === userId && c.tokenHash !== keepTokenHash) drop(c, CLOSE.unauthorized);
+    },
+    closeBoard(boardId: string) {
+      for (const c of connections) if (c.boardId === boardId) drop(c, CLOSE.unauthorized);
+    },
     closeSession(tokenHash: string) {
       for (const c of connections) if (c.tokenHash === tokenHash) drop(c, CLOSE.unauthorized);
     },

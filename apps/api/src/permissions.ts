@@ -9,9 +9,10 @@ export const PERMISSIONS = [
 export type Permission = (typeof PERMISSIONS)[number];
 export type Permissions = Record<Permission, boolean>;
 export type CustomRole = { id: string; name: string; color: string };
+export type Account = Omit<User, 'boardId'> & { boardId: string | null };
 export type User = {
   id: string; username: string; displayName: string; email: string | null; avatarUrl: string | null; role: Role; boardId: string;
-  permissions: Permissions; customRole: CustomRole | null;
+  permissions: Permissions; customRole: CustomRole | null; siteAdmin: boolean;
 };
 
 const flags = (allowed: (permission: Permission) => boolean) =>
@@ -27,7 +28,7 @@ const BUILT_IN: Record<Role, Permissions> = {
 export const permissionsFor = (role: Role, stored?: Partial<Permissions> | null): Permissions =>
   stored ? flags((p) => stored[p] === true) : BUILT_IN[role];
 
-export const roleFields = (role: Role) => ({ role, permissions: permissionsFor(role), customRole: null });
+export const roleFields = (role: Role) => ({ role, permissions: permissionsFor(role), customRole: null, siteAdmin: false });
 
 export function requireWriter(user: User): void {
   if (user.role === 'guest') throw new AppError('forbidden', 'Guests have read-only access.');

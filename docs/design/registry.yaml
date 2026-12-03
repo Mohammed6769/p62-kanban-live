@@ -40,9 +40,9 @@ designs:
     name: Admin and invites
     status: implemented
     mock: docs/design/mocks/DS-005.md
-    notes: "invite users, custom roles and permissions, assign roles (Coordinator)"
+    notes: "invite users, custom roles and permissions, assign roles (Coordinator); flat minimalist sections; All accounts tab for the site administrator (D-014)"
     source: apps/web/src/screens/Admin.tsx
-    screens: "docs/design/screens/DS-005.{light,dark}[.small].png"
+    screens: "docs/design/screens/DS-005.{light,dark}[.small].png and DS-005-site.*"
   - id: DS-006
     kind: component
     name: Notification bell

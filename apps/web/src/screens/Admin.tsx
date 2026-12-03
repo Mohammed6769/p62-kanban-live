@@ -3,6 +3,7 @@ import { messageOf } from '../lib/api.ts';
 import { invitableRoles } from '../lib/permissions.ts';
 import type { AssignableRole, Role, User, WorkspaceInfo } from '../lib/types.ts';
 import { Roles } from '../components/Roles.tsx';
+import { SiteAdmin } from '../components/SiteAdmin.tsx';
 import { useWorkspace } from '../workspace.tsx';
 import { Link } from '../components/Link.tsx';
 import { ThemeToggle } from '../components/ThemeToggle.tsx';
@@ -13,7 +14,8 @@ const ROLES = Object.entries(ROLE_NAMES) as [Role, string][];
 const choiceOf = (user: User) => (user.customRole ? `custom:${user.customRole.id}` : user.role);
 
 export function Admin() {
-  const { me } = useWorkspace();
+  const { api, me } = useWorkspace();
+  const [site, setSite] = useState(false);
   const coordinator = me.role === 'coordinator';
   const manager = coordinator || invitableRoles(me).length > 0;
   return (
@@ -24,9 +26,16 @@ export function Admin() {
           <h1>{coordinator ? 'Admin and invites' : 'Invite'}</h1>
           <ThemeToggle />
         </header>
-        {coordinator && <p className="muted">Manage your workspace team: invite people, define roles and choose who can do what.</p>}
+        {me.siteAdmin && (
+          <div className="tabs" role="group" aria-label="Admin view">
+            <button type="button" aria-pressed={!site} onClick={() => setSite(false)}>This board</button>
+            <button type="button" aria-pressed={site} onClick={() => setSite(true)}>All accounts</button>
+          </div>
+        )}
+        {coordinator && !site && <p className="muted">Manage your workspace team: invite people, define roles and choose who can do what.</p>}
         <ConnectionBanner />
-        {manager ? <Manage coordinator={coordinator} /> : <p>Only the Coordinator can open this page.</p>}
+        {site ? <SiteAdmin api={api} selfId={me.id} />
+          : manager ? <Manage coordinator={coordinator} /> : <p>Only the Coordinator can open this page.</p>}
       </div>
     </main>
   );

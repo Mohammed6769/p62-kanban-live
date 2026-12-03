@@ -5,9 +5,9 @@ import { z } from 'zod';
 import { transaction } from './db.ts';
 import { AppError } from './errors.ts';
 import type { LoginLimit } from './login-limit.ts';
-import { permissionsFor, requireCoordinator, requirePermission, roleFields, type Role, type User } from './permissions.ts';
+import { permissionsFor, requireCoordinator, requirePermission, roleFields, type Account, type Role, type User } from './permissions.ts';
 import { id, name, parse, role, text } from './validate.ts';
-import { createWorkspace, DEMO_SLUG } from './workspaces.ts';
+import { createWorkspace, DEMO_SLUG, workspaceName } from './workspaces.ts';
 
 const LIFETIME = '168 hours';
 const derive = promisify(scrypt) as (password: string, salt: Buffer, length: number) => Promise<Buffer>;
@@ -29,13 +29,14 @@ async function verifyPassword(password: string, stored: string): Promise<boolean
 
 const noAccountHash = hashPassword(newToken());
 
-const USER = `u.id, u.username, coalesce(u.display_name, u.username) AS "displayName", u.email, u.avatar_url AS "avatarUrl", m.role, m.board_id AS "boardId",
+const USER = `u.id, u.username, coalesce(u.display_name, u.username) AS "displayName", u.email, u.avatar_url AS "avatarUrl", u.site_admin AS "siteAdmin", m.role, m.board_id AS "boardId",
   wr.id AS "roleId", wr.name AS "roleName", wr.color AS "roleColor", wr.permissions AS "rolePermissions"`;
 const ROLE = 'LEFT JOIN workspace_roles wr ON wr.id = m.custom_role_id';
 const toUser = (r: any): User => ({
   id: r.id, username: r.username, displayName: r.displayName, email: r.email, avatarUrl: r.avatarUrl, role: r.role, boardId: r.boardId,
   permissions: permissionsFor(r.role, r.rolePermissions),
   customRole: r.roleId ? { id: r.roleId, name: r.roleName, color: r.roleColor } : null,
+  siteAdmin: r.siteAdmin,
 });
 
 type Db = pg.Pool | pg.PoolClient;
@@ -56,11 +57,21 @@ export async function sessionUser(db: Db, tokenHash: string, boardId?: string): 
   return rows[0] && toUser(rows[0]);
 }
 
+/** The account behind a live session, whether or not it is in any workspace. */
+export async function sessionAccount(db: Db, tokenHash: string): Promise<Account | undefined> {
+  const { rows } = await db.query(
+    `SELECT u.id, u.username, coalesce(u.display_name, u.username) AS "displayName", u.email, u.avatar_url AS "avatarUrl",
+       u.site_admin AS "siteAdmin"
+     FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = $1 AND s.expires_at > now() AND u.deleted_at IS NULL`, [tokenHash]);
+  return rows[0] && { ...rows[0], ...roleFields('guest'), siteAdmin: rows[0].siteAdmin, boardId: null };
+}
+
 async function start(db: Db, userId: string) {
   const token = newToken();
   await db.query(`INSERT INTO sessions VALUES ($1, $2, now() + interval '${LIFETIME}')`, [hashToken(token), userId]);
-  const user = await sessionUser(db, hashToken(token));
-  if (!user) throw new AppError('unauthorized', 'This account is not in any workspace.');
+  const user: Account | undefined = await sessionUser(db, hashToken(token)) ?? await sessionAccount(db, hashToken(token));
+  if (!user) throw new AppError('unauthorized', 'Sign in again.');
   return { token, user };
 }
 
@@ -88,9 +99,12 @@ export async function logout(pool: pg.Pool, tokenHash: string) {
 
 export const USERNAME = '[A-Za-z0-9_]+(?:[.-][A-Za-z0-9_]+)*';
 const username = z.string().max(50).regex(new RegExp(`^${USERNAME}$`), 'use letters, digits, _ and single . or - between them');
-const signupSchema = z.object({ username, displayName: name(100), password: newPassword });
+const signupSchema = z.object({
+  username, displayName: name(100), password: newPassword,
+  createWorkspace: z.boolean().default(true), workspaceName: workspaceName.optional(),
+});
 
-/** Open sign-up (D-011): every account gets a personal workspace and is its Coordinator. */
+/** Open sign-up (D-014): the new account may create its first workspace, as its Coordinator, or none. */
 export async function signup(pool: pg.Pool, body: unknown) {
   const input = parse(signupSchema, body);
   const passwordHash = await hashPassword(input.password);
@@ -99,7 +113,7 @@ export async function signup(pool: pg.Pool, body: unknown) {
       `INSERT INTO users (username, display_name, password_hash) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id`,
       [input.username, input.displayName, passwordHash]);
     if (!rows[0]) throw new AppError('invalid', 'This username is already taken.');
-    await createWorkspace(db, rows[0].id, `${input.displayName}'s workspace`);
+    if (input.createWorkspace) await createWorkspace(db, rows[0].id, input.workspaceName ?? `${input.displayName}'s workspace`);
     return start(db, rows[0].id);
   });
 }
@@ -120,8 +134,9 @@ export async function invite(pool: pg.Pool, viewer: User, body: unknown) {
     if (input.role === 'coordinator') requireCoordinator(actor, 'Only the Coordinator can invite a Coordinator.');
     const email = input.email ?? null;
     const existing = (await db.query(
-      `SELECT id, username, coalesce(display_name, username) AS "displayName", password_hash
+      `SELECT id, username, coalesce(display_name, username) AS "displayName", password_hash, deleted_at
        FROM users WHERE lower(username) = lower($1)`, [input.username])).rows[0];
+    if (existing?.deleted_at) throw new AppError('invalid', 'This username is not available.');
     if (existing?.password_hash
         && (await db.query('SELECT 1 FROM members WHERE board_id = $1 AND user_id = $2', [actor.boardId, existing.id])).rowCount) {
       throw new AppError('invalid', 'This person is already in this workspace.');
@@ -247,23 +262,38 @@ export async function listUsers(pool: pg.Pool, viewer: User) {
   const { rows } = await pool.query(
     `SELECT ${USER} FROM users u JOIN members m ON m.user_id = u.id ${ROLE} WHERE m.board_id = $1 ORDER BY lower(u.username)`,
     [viewer.boardId]);
-  return { users: rows.map(toUser).map(({ email, ...u }) => (viewer.role === 'coordinator' ? { ...u, email } : u)) };
+  return { users: rows.map(toUser).map(({ email, siteAdmin: _, ...u }) => (viewer.role === 'coordinator' ? { ...u, email } : u)) };
 }
 
-/** Creates the .env Coordinator and puts them in charge of the Demo Fleet workspace. Never changes an existing account. */
+/**
+ * Creates the .env Coordinator and puts them in charge of the Demo Fleet workspace. Never changes an existing password.
+ * That account is the only site administrator: an account that already had the name gets it only if the .env password is its own.
+ */
 export async function ensureCoordinator(pool: pg.Pool, first?: { username: string; password: string }) {
-  if (!first?.username && !first?.password) return;
+  if (!first?.username && !first?.password) {
+    await pool.query('UPDATE users SET site_admin = false WHERE site_admin');
+    return;
+  }
   if (!first.username || !first.password) {
     throw new Error('Set both COORDINATOR_USERNAME and COORDINATOR_PASSWORD in .env, or neither');
   }
   parse(inviteSchema.pick({ username: true }), first);
-  const passwordHash = await hashPassword(parse(z.object({ password: newPassword }), first).password);
+  const password = parse(z.object({ password: newPassword }), first).password;
+  const passwordHash = await hashPassword(password);
   await transaction(pool, async (db) => {
-    const found = (await db.query('SELECT id FROM users WHERE lower(username) = lower($1)', [first.username])).rows[0];
+    const found = (await db.query(
+      'SELECT id, password_hash, site_admin, deleted_at FROM users WHERE lower(username) = lower($1)', [first.username])).rows[0];
     const userId: string = found?.id ?? (await db.query(
       'INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id', [first.username, passwordHash])).rows[0].id;
+    const admin = !found || (!found.deleted_at && !!found.password_hash
+      && (found.site_admin || await verifyPassword(password, found.password_hash)));
+    if (!admin) console.warn('The COORDINATOR_USERNAME account has another password, so it is not the site administrator.');
+    await db.query('UPDATE users SET site_admin = (id = $1 AND $2) WHERE site_admin OR id = $1', [userId, admin]);
     await db.query(
-      `INSERT INTO members (board_id, user_id, role) SELECT id, $1, 'coordinator' FROM boards WHERE slug = $2
+      `INSERT INTO members (board_id, user_id, role) SELECT b.id, u.id, 'coordinator' FROM boards b, users u
+       WHERE b.slug = $2 AND b.deleted_at IS NULL AND u.id = $1 AND u.deleted_at IS NULL
        ON CONFLICT (board_id, user_id) DO NOTHING`, [userId, DEMO_SLUG]);
   });
 }
+
+export { hashPassword, newPassword };
