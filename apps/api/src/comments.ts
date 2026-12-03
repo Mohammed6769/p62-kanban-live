@@ -2,7 +2,7 @@ import type pg from 'pg';
 import { z } from 'zod';
 import { USERNAME } from './auth.ts';
 import { findCard, requireNotArchived } from './cards.ts';
-import type { User } from './permissions.ts';
+import { requirePermission, type User } from './permissions.ts';
 import { id, name } from './validate.ts';
 import type { Write } from './write.ts';
 
@@ -23,6 +23,7 @@ export const commentSchema = z.object({ cardId: id, body: name(10_000) });
 export async function addComment(
   { db, boardId, emit, notify }: Write, user: User, input: z.infer<typeof commentSchema> & { createdAt?: Date },
 ) {
+  requirePermission(user, 'can_comment', 'Your role cannot comment.');
   requireNotArchived(await findCard(db, boardId, input.cardId));
   const commentId: string = (await db.query(
     'INSERT INTO comments (card_id, author_id, body, created_at) VALUES ($1, $2, $3, coalesce($4, clock_timestamp())) RETURNING id',

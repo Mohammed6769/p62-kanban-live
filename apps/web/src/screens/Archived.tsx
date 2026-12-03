@@ -70,7 +70,7 @@ export function Archived() {
                     <td>
                       <div className="row">
                         <button type="button" onClick={() => navigate(`/archived/${card.id}`)}>View</button>
-                        {canRestore(me.role) && (
+                        {canRestore(me) && (
                           <button type="button" className="primary" disabled={!online} onClick={() => setAsking(card)}>Restore</button>
                         )}
                       </div>

@@ -95,7 +95,14 @@ export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, o
   const applyReply = useCallback((card: Card) => update((state) => applyCard(state, card)), [update]);
 
   const loadUsers = useCallback(() => {
-    api<{ users: User[] }>('GET', '/api/users').then((r) => setUsers(r.users)).catch(() => {});
+    api<{ users: User[] }>('GET', '/api/users').then((r) => {
+      setUsers(r.users);
+      const self = r.users.find((u) => u.id === meRef.current.id);
+      const access = (u: User) => JSON.stringify([u.role, u.permissions, u.customRole]);
+      if (self && access(self) !== access(meRef.current)) {
+        setMe((current) => ({ ...current, role: self.role, permissions: self.permissions, customRole: self.customRole }));
+      }
+    }).catch(() => {});
   }, [api]);
 
   const loadNotifications = useCallback(() => {
@@ -117,7 +124,7 @@ export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, o
     const { saved } = await syncDrafts({
       store: drafts,
       fetchCard: async (id) => (await api<{ card: Card }>('GET', `/api/cards/${id}`)).card,
-      canEdit: (card) => canEdit(meRef.current.role, card, boardRef.current!.columns),
+      canEdit: (card) => canEdit(meRef.current, card, boardRef.current!.columns),
       save: async (cardId, version, changes) =>
         (await api<{ card: Card }>('PATCH', `/api/cards/${cardId}`, { version, changes })).card,
     });

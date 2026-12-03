@@ -119,3 +119,13 @@
 - **AI choices to confirm:** the browser test `open-workspace.spec.ts` changed how it picks a color (click a radio instead of `selectOption`); its assertions are unchanged.
 - **Checks:** type check passed, web unit 67/67, browser 38/38 in Docker, screenshots regenerated and viewed (light and dark), no `//` comments in `apps/web`. No ledger change.
 - **Human review:** approved
+
+## 2026-12-03 · Workspace custom roles managed by the Coordinator (`feat/custom-roles`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** custom roles per workspace with a name, badge color and eight permission flags, enforced on the server; Coordinator-only role endpoints; assign built-in or custom roles in Admin; a Roles & Permissions section with the swatch picker; role badge in the header and the team list; tests; ledger; PR, merge, rebuild.
+- **Produced:** migration `004_custom_roles.sql` (`workspace_roles`, `members.custom_role_id`, delete sets it null); `permissions.ts` with flags, `requirePermission` and `requireElevated`; checks in cards, columns, labels, comments and invites (HTTP and WebSocket share them); `roles.ts` and `GET/POST/PATCH/DELETE /api/roles`; `PATCH /api/users/:id/role` also takes `customRoleId`; `user` carries `permissions` and `customRole`; web `Roles` component, role badge in the Board header and Users table, UI permission helpers take the user. D-012 and C-006 (supersedes C-005) added.
+- **AI choices to confirm:** a custom role holder is stored as `member` with the flags on top; custom roles may delete, restore, delete labels and manage columns only through their flag; `can_delete_or_archive_cards` covers archive, restore and delete; delivered cards and the delivered column stay Coordinator-only; invites cannot grant a custom role; role changes are not broadcast, so another user's open page updates on reload or on the next Admin or board load.
+- **Checks:** type check passed, API 91/91 (10 new), web unit 71/71 (4 new), browser 40/40 in Docker (2 new), screenshots regenerated and viewed, no `//` comments in `apps/api` or `apps/web`. No existing assertion changed.
+- **Human review:** approved
+

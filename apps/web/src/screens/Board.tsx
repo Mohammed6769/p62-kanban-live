@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { messageOf } from '../lib/api.ts';
 import { activeFilters, isDueSoon, isOverdue, matches, noFilters, type Filters } from '../lib/filters.ts';
 import { cardsIn, columnAnchor, dropAnchor } from '../lib/order.ts';
-import { canCreateIn, canEdit, canManageColumns, canManageLabels, canWrite, invitableRoles, moveTargets } from '../lib/permissions.ts';
+import { canCreateIn, canManageColumns, canManageLabels, canMove, canWrite, invitableRoles, moveTargets } from '../lib/permissions.ts';
 import { navigate } from '../lib/route.ts';
 import { checklistOf, formatEur, minimumPrice, summarize } from '../lib/summary.ts';
 import type { Card, Column } from '../lib/types.ts';
@@ -14,7 +14,7 @@ import { Link } from '../components/Link.tsx';
 import { ThemeToggle } from '../components/ThemeToggle.tsx';
 import { MoveMenu } from '../components/MoveMenu.tsx';
 import { ConnectionBanner, DraftNotices, RejectedBanner, useNow } from '../components/Notices.tsx';
-import { Avatars, Confirm, Dialog, ErrorBlock, formatDay, Icon, Popover } from '../components/ui.tsx';
+import { Avatars, Confirm, Dialog, ErrorBlock, formatDay, Icon, Popover, RoleBadge } from '../components/ui.tsx';
 import { NewCard } from './NewCard.tsx';
 import { useDrag, type Drag } from './useDrag.ts';
 
@@ -41,7 +41,7 @@ export function Board() {
 
   const { drag, start } = useDrag((card, drop) => {
     if (!board || !w.online) return;
-    if (drop.columnId !== card.columnId && !moveTargets(me.role, card, board.columns).some((c) => c.id === drop.columnId)) return;
+    if (drop.columnId !== card.columnId && !moveTargets(me, card, board.columns).some((c) => c.id === drop.columnId)) return;
     const visible = shownIn(drop.columnId).map((c) => c.id);
     if (drop.columnId === card.columnId && visible.indexOf(card.id) === drop.index) return;
     w.move(card, drop.columnId, dropAnchor(visible, card.id, drop.index));
@@ -54,12 +54,13 @@ export function Board() {
       <header className="topbar">
         <h1>Board</h1>
         <span className="caption muted">{me.displayName}</span>
+        <RoleBadge user={me} />
         <WorkspaceSwitcher />
         <Avatars people={w.presence} label="Online now" />
         <Bell />
         <ThemeToggle />
         <Link to="/archived" className="button">Archived cards</Link>
-        {invitableRoles(me.role).length > 0 && (
+        {invitableRoles(me).length > 0 && (
           <Link to="/admin" className="button">{me.role === 'coordinator' ? 'Admin' : 'Invite'}</Link>
         )}
         <button type="button" onClick={w.signOut}>Sign out</button>
@@ -71,7 +72,7 @@ export function Board() {
 
       <div className="filters" role="group" aria-label="Filters">
         <span className="caption muted">Filters</span>
-        {canWrite(me.role) && (
+        {canWrite(me) && (
           <label className="check">
             <input type="checkbox" checked={filters.mine} onChange={(e) => w.setFilters({ ...filters, mine: e.target.checked })} />Mine
           </label>
@@ -89,7 +90,7 @@ export function Board() {
           );
         })}
         {filtering && <button type="button" onClick={() => w.setFilters(noFilters)}>Clear filters</button>}
-        {canManageLabels(me.role) && board && <button type="button" onClick={() => setManaging(true)}>Manage labels</button>}
+        {canManageLabels(me) && board && <button type="button" onClick={() => setManaging(true)}>Manage labels</button>}
       </div>
 
       {board && <SummaryStrip cards={cards} now={now} overdueOn={filters.overdue} onOverdue={() => w.setFilters({ ...filters, overdue: !filters.overdue })} />}
@@ -118,7 +119,7 @@ export function Board() {
                   <div className="column-head">
                     <Icon name="column" />
                     <h2>{column.name} <span className="count">({shown.length})</span></h2>
-                    {canManageColumns(me.role) && <ColumnMenu column={column} onRename={() => setColumnDialog({ column })} />}
+                    {canManageColumns(me) && <ColumnMenu column={column} onRename={() => setColumnDialog({ column })} />}
                   </div>
                   <div className="column-body">
                     {shown.map((card) => (
@@ -129,7 +130,7 @@ export function Board() {
                     ))}
                     {dropping && dropping.index >= others.length && <div className="drop-line" />}
                     {!shown.length && <p className="muted">{filtering ? 'No matching cards.' : 'No cards. Cards in this stage appear here.'}</p>}
-                    {canCreateIn(me.role, column) && (
+                    {canCreateIn(me, column) && (
                       <button type="button" className="column-add" disabled={!w.online} title={w.online ? undefined : 'Connect to add cards.'}
                         onClick={() => { w.loadUsers(); setAdding(column.id); }}>+ Add card</button>
                     )}
@@ -137,7 +138,7 @@ export function Board() {
                 </section>
               );
             })}
-            {canManageColumns(me.role) && (
+            {canManageColumns(me) && (
               <button type="button" className="column-ghost" disabled={!w.online} onClick={() => setColumnDialog({})}>+ Add column</button>
             )}
           </div>
@@ -145,7 +146,7 @@ export function Board() {
       )}
       {drag && <div className="drag-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">{drag.card.title}</div>}
       {adding && <NewCard columnId={adding} onClose={() => setAdding(null)} />}
-      {managing && canManageLabels(me.role) && <LabelManager onClose={() => setManaging(false)} />}
+      {managing && canManageLabels(me) && <LabelManager onClose={() => setManaging(false)} />}
       {columnDialog && <ColumnForm column={columnDialog.column} onClose={() => setColumnDialog(null)} />}
     </main>
   );
@@ -155,7 +156,7 @@ function BoardCard({ card, now, drag, filters, onPointerDown }: {
   card: Card; now: Date; drag: Drag | null; filters: Filters; onPointerDown: ReturnType<typeof useDrag>['start'];
 }) {
   const { me, board, users, presence, online, moving } = useWorkspace();
-  const movable = canEdit(me.role, card, board!.columns) && !moving[card.id];
+  const movable = canMove(me, card, board!.columns) && !moving[card.id];
   const overdue = isOverdue(card, board!.columns, now);
   const assignee = users.find((u) => u.id === card.assigneeId)?.displayName;
   return (

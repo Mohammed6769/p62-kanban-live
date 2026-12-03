@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { messageOf } from '../lib/api.ts';
 import { invitableRoles } from '../lib/permissions.ts';
-import type { Role, User } from '../lib/types.ts';
+import type { Role, User, WorkspaceRole } from '../lib/types.ts';
+import { Roles } from '../components/Roles.tsx';
 import { useWorkspace } from '../workspace.tsx';
 import { Link } from '../components/Link.tsx';
 import { ThemeToggle } from '../components/ThemeToggle.tsx';
 import { ConnectionBanner } from '../components/Notices.tsx';
-import { Banner, Confirm, ErrorBlock, formatTime, ROLE_NAMES, Skeleton } from '../components/ui.tsx';
+import { Banner, Confirm, ErrorBlock, formatTime, RoleBadge, ROLE_NAMES, Skeleton } from '../components/ui.tsx';
 
 const ROLES = Object.entries(ROLE_NAMES) as [Role, string][];
+const choiceOf = (user: User) => (user.customRole ? `custom:${user.customRole.id}` : user.role);
 
 export function Admin() {
   const { me } = useWorkspace();
@@ -98,28 +100,38 @@ function Manage() {
   }, [api, loadUsers]);
   useEffect(() => { if (!disconnected) load(); }, [load, online, disconnected]);
 
-  const [chosen, setChosen] = useState<Record<string, Role>>({});
-  const [asking, setAsking] = useState<{ user: User; role: Role } | null>(null);
-  const [roleSaved, setRoleSaved] = useState(false);
-  const [roleError, setRoleError] = useState<{ message: string; user: User; role: Role } | null>(null);
+  const [roles, setRoles] = useState<WorkspaceRole[]>([]);
+  const loadRoles = useCallback(() => {
+    api<{ roles: WorkspaceRole[] }>('GET', '/api/roles').then((r) => setRoles(r.roles)).catch(() => {});
+  }, [api]);
+  useEffect(() => { if (!disconnected) loadRoles(); }, [loadRoles, online, disconnected]);
 
-  async function saveRole({ user, role: next }: { user: User; role: Role }) {
+  const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [asking, setAsking] = useState<{ user: User; choice: string } | null>(null);
+  const [roleSaved, setRoleSaved] = useState(false);
+  const [roleError, setRoleError] = useState<{ message: string; user: User; choice: string } | null>(null);
+  const choiceName = (choice: string) => choice.startsWith('custom:')
+    ? roles.find((r) => r.id === choice.slice(7))?.name ?? 'custom role'
+    : ROLE_NAMES[choice as Role];
+
+  async function saveRole({ user, choice: next }: { user: User; choice: string }) {
     setAsking(null);
     setRoleError(null);
     setRoleSaved(false);
     try {
-      await api('PATCH', `/api/users/${user.id}/role`, { role: next });
+      await api('PATCH', `/api/users/${user.id}/role`, next.startsWith('custom:') ? { customRoleId: next.slice(7) } : { role: next });
       setRoleSaved(true);
       setChosen(({ [user.id]: _, ...rest }) => rest);
       load();
     } catch (error) {
-      setRoleError({ message: messageOf(error), user, role: next });
+      setRoleError({ message: messageOf(error), user, choice: next });
     }
   }
 
   return (
     <>
       <InviteForm onInvited={load} />
+      <Roles onChanged={() => { load(); loadRoles(); }} />
 
       <section className="panel stack" aria-label="Users">
         <h2>Users</h2>
@@ -130,21 +142,23 @@ function Manage() {
           <>
             {users.every((u) => u.id === me.id) && <p className="muted">No other users yet. Invite a user to add them.</p>}
             <table>
-              <thead><tr><th>User</th><th>Role</th><th>Actions</th></tr></thead>
+              <thead><tr><th>User</th><th>Current role</th><th>Change role</th><th>Actions</th></tr></thead>
               <tbody>
                 {users.map((user) => {
-                  const next = chosen[user.id] ?? user.role;
+                  const next = chosen[user.id] ?? choiceOf(user);
                   return (
                     <tr key={user.id}>
                       <td>{user.displayName}<span className="caption muted"> @{user.username}{user.email && ` · ${user.email}`}</span></td>
+                      <td><RoleBadge user={user} /></td>
                       <td>
                         <select aria-label={`Role for ${user.username}`} value={next}
-                          onChange={(e) => setChosen((all) => ({ ...all, [user.id]: e.target.value as Role }))}>
+                          onChange={(e) => setChosen((all) => ({ ...all, [user.id]: e.target.value }))}>
                           {ROLES.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+                          {roles.map((role) => <option key={role.id} value={`custom:${role.id}`}>{role.name}</option>)}
                         </select>
                       </td>
                       <td>
-                        <button type="button" disabled={next === user.role || !online} onClick={() => setAsking({ user, role: next })}>Save role</button>
+                        <button type="button" disabled={next === choiceOf(user) || !online} onClick={() => setAsking({ user, choice: next })}>Save role</button>
                       </td>
                     </tr>
                   );
@@ -156,7 +170,7 @@ function Manage() {
       </section>
       {asking && (
         <Confirm title="Change role" action="Save role" disabled={!online}
-          message={`Change the role of ${asking.user.username} from ${ROLE_NAMES[asking.user.role]} to ${ROLE_NAMES[asking.role]}?`}
+          message={`Change the role of ${asking.user.username} from ${choiceName(choiceOf(asking.user))} to ${choiceName(asking.choice)}?`}
           onCancel={() => setAsking(null)} onConfirm={() => void saveRole(asking)} />
       )}
     </>
