@@ -174,3 +174,11 @@
 - **Produced:** the static handler now answers 404 itself for missing files and paths outside the web folder. No assertion changed.
 - **Checks:** see PR.
 - **Human review:** approved
+
+## 2026-12-03 · Guest cannot move a card over WebSocket (`test/guest-ws-move`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** an integration test showing a `guest` (`invitat`) cannot move a card via WebSocket.
+- **Produced:** `apps/api/test/guest-move.test.ts`: a cross-column move and a reorder are refused with `forbidden`, cards and stored tables stay unchanged, and the same message succeeds for the Coordinator. No product code changed; the server already enforced this (D-003).
+- **Checks:** see PR; no `//` comments in `apps/api` or `apps/web`.
+- **Human review:** approved
