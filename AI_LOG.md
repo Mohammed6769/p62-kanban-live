@@ -148,3 +148,12 @@
 - **Existing tests edited:** `auth.spec.ts` and `workspaces.spec.ts` (new landing on the hub, brand name, switcher replaced by the Boards button). No other assertion changed.
 - **Checks:** type check passed, API 99 tests, web unit 75, browser 46 in Docker, screenshots regenerated (incl. DS-007-hub), no `//` comments in `apps/api` or `apps/web`, ledger lint run below.
 - **Human review:** approved
+
+## 2026-12-03 · Board header spread layout (`feat/topbar-layout`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** a full-width Board header with balanced spacing and the board name as a pill on the right edge.
+- **Produced:** web only (`Board.tsx`, `app.css`): brand and Boards on the left, actions grouped in the middle, board name pill on the right; wraps on narrow screens. Labels and selectors unchanged; no API, decision or contract change.
+- **AI choices to confirm:** the layout applies to the Board header only (Admin and Archived keep `.topbar`); on mobile the actions row drops below and the pill stays on the right.
+- **Checks:** see PR; no `//` comments in `apps/web`.
+- **Human review:** approved

@@ -52,21 +52,25 @@ export function Board() {
 
   return (
     <main className="page board-page">
-      <header className="topbar">
-        <span className="brand">KanbanRO</span>
-        <Link to="/workspaces" className="button">Boards</Link>
+      <header className="topbar topbar-board">
+        <div className="topbar-group">
+          <span className="brand">KanbanRO</span>
+          <Link to="/workspaces" className="button">Boards</Link>
+        </div>
         <h1 className="sr-only">Board</h1>
+        <div className="topbar-group topbar-actions">
+          <ProfileChip />
+          <RoleBadge user={me} />
+          <Avatars people={w.presence} label="Online now" />
+          <Bell />
+          <ThemeToggle />
+          <Link to="/archived" className="button">Archived cards</Link>
+          {invitableRoles(me).length > 0 && (
+            <Link to="/admin" className="button">{me.role === 'coordinator' ? 'Admin' : 'Invite'}</Link>
+          )}
+          <button type="button" onClick={w.signOut}>Sign out</button>
+        </div>
         <strong className="board-name" title={w.boardName}>{w.boardName}</strong>
-        <ProfileChip />
-        <RoleBadge user={me} />
-        <Avatars people={w.presence} label="Online now" />
-        <Bell />
-        <ThemeToggle />
-        <Link to="/archived" className="button">Archived cards</Link>
-        {invitableRoles(me).length > 0 && (
-          <Link to="/admin" className="button">{me.role === 'coordinator' ? 'Admin' : 'Invite'}</Link>
-        )}
-        <button type="button" onClick={w.signOut}>Sign out</button>
       </header>
       <ConnectionBanner />
       <DraftNotices />
