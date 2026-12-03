@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { avatarColor, initialsOf } from '../lib/avatar.ts';
 import type { Label, Present, User } from '../lib/types.ts';
 
 const ICONS = {
@@ -153,6 +154,12 @@ export function Avatars({ people, label }: { people: Present[]; label: string })
       ))}
     </ul>
   );
+}
+
+export function Avatar({ user, size = 'md' }: { user: { displayName: string; avatarUrl?: string | null }; size?: 'sm' | 'md' | 'lg' }) {
+  return user.avatarUrl
+    ? <img className={`pic pic-${size}`} src={user.avatarUrl} alt="" aria-hidden="true" data-avatar="image" />
+    : <span className={`pic pic-${size} label-${avatarColor(user.displayName)}`} aria-hidden="true" data-avatar="initials" data-initials={initialsOf(user.displayName)} />;
 }
 
 export const LabelChip = ({ label }: { label: Label }) => <span className={`label label-${label.color}`}>{label.name}</span>;

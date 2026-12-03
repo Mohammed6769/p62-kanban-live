@@ -166,7 +166,7 @@ export async function seedDemo(pool: pg.Pool, now = new Date()) {
       const { rows } = await db.query(
         `INSERT INTO users (username, display_name) VALUES ($1, $2) RETURNING id`, [username, displayName]);
       await db.query(`INSERT INTO members (board_id, user_id, role) VALUES ($1, $2, 'member')`, [boardId, rows[0].id]);
-      people.set(username, { id: rows[0].id, username, displayName, email: null, boardId, ...roleFields('member') });
+      people.set(username, { id: rows[0].id, username, displayName, email: null, avatarUrl: null, boardId, ...roleFields('member') });
     }
     await db.query('INSERT INTO labels (board_id, name, color) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [boardId, 'Verificat', 'teal']);
     const labels = new Map<string, string>(

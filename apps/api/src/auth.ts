@@ -29,11 +29,11 @@ async function verifyPassword(password: string, stored: string): Promise<boolean
 
 const noAccountHash = hashPassword(newToken());
 
-const USER = `u.id, u.username, coalesce(u.display_name, u.username) AS "displayName", u.email, m.role, m.board_id AS "boardId",
+const USER = `u.id, u.username, coalesce(u.display_name, u.username) AS "displayName", u.email, u.avatar_url AS "avatarUrl", m.role, m.board_id AS "boardId",
   wr.id AS "roleId", wr.name AS "roleName", wr.color AS "roleColor", wr.permissions AS "rolePermissions"`;
 const ROLE = 'LEFT JOIN workspace_roles wr ON wr.id = m.custom_role_id';
 const toUser = (r: any): User => ({
-  id: r.id, username: r.username, displayName: r.displayName, email: r.email, role: r.role, boardId: r.boardId,
+  id: r.id, username: r.username, displayName: r.displayName, email: r.email, avatarUrl: r.avatarUrl, role: r.role, boardId: r.boardId,
   permissions: permissionsFor(r.role, r.rolePermissions),
   customRole: r.roleId ? { id: r.roleId, name: r.roleName, color: r.roleColor } : null,
 });
@@ -156,7 +156,7 @@ export async function invite(pool: pg.Pool, viewer: User, body: unknown) {
       [hashToken(token), userId, actor.boardId, input.role, actor.id]);
     const user = pending
       ? await userById(db, userId, actor.boardId)
-      : { id: userId, username: existing.username, displayName: existing.displayName, email: null, boardId: actor.boardId, ...roleFields(input.role) };
+      : { id: userId, username: existing.username, displayName: existing.displayName, email: null, avatarUrl: null, boardId: actor.boardId, ...roleFields(input.role) };
     return { user, inviteToken: token, invitePath: `/invite/${token}`, expiresAt: rows[0].expires_at };
   });
 }
@@ -202,10 +202,13 @@ export async function changeRole(pool: pg.Pool, actorUser: User, body: unknown) 
     await db.query('SELECT id FROM boards WHERE id = $1 FOR UPDATE', [actorUser.boardId]);
     const actor = await userById(db, actorUser.id, actorUser.boardId);
     if (!actor) throw new AppError('unauthorized', 'Sign in again.');
-    requireCoordinator(actor);
+    requirePermission(actor, 'can_invite', 'Your role cannot change roles.');
     const input = parse(roleSchema, body);
     const target = await userById(db, input.userId, actor.boardId);
     if (!target) throw new AppError('not_found', 'This user is not available.');
+    if (actor.role !== 'coordinator' && (target.role === 'coordinator' || input.role === 'coordinator')) {
+      throw new AppError('forbidden', 'Only the Coordinator can change a Coordinator.');
+    }
     if (input.customRoleId && !(await db.query(
       'SELECT 1 FROM workspace_roles WHERE id = $1 AND board_id = $2', [input.customRoleId, actor.boardId])).rowCount) {
       throw new AppError('not_found', 'This role is not available.');

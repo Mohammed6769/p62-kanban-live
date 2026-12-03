@@ -14,7 +14,8 @@
 - C-003 · HTTP and WebSocket protocol between the web client and the API · provided · _superseded-by C-004_
 - C-004 · HTTP and WebSocket protocol between the web client and the API · provided · _superseded-by C-005_
 - C-005 · HTTP and WebSocket protocol between the web client and the API · provided · _superseded-by C-006_
-- C-006 · HTTP and WebSocket protocol between the web client and the API · provided
+- C-007 · HTTP and WebSocket protocol between the web client and the API · provided
+- C-006 · HTTP and WebSocket protocol between the web client and the API · provided · _superseded-by C-007_
 
 ---
 
@@ -360,8 +361,94 @@ Coordinator only (in that workspace): `column.*`, `label.delete`, `card.restore`
 5. The recipient gets `{type:"notification",notification}`, where `notification` = `{id,type,cardId,createdAt,readAt}` and `type` is `mention`, `reserved` or `due_soon`.
 6. Close codes: 4400 bad hello, 4401 no valid session or not in the `boardId` workspace (also on logout or expiry), 4408 heartbeat timeout.
 
-### C-006 · HTTP and WebSocket protocol between the web client and the API
+### C-007 · HTTP and WebSocket protocol between the web client and the API
 - **Status:** approved
+- **Interface:** below. Consumer: `apps/web`.
+- **Evidence:** `apps/api/src/workspaces.ts`, `apps/api/migrations/005_join_codes_avatars.sql`, `apps/api/test/hub.test.ts`; supersedes C-006 for named boards, join codes, avatars and role changes by people who can invite (D-013); requested by the user 2026-12-03. Earlier: `apps/api/src/roles.ts`, `apps/api/src/permissions.ts`, `apps/api/migrations/004_custom_roles.sql`, `apps/api/test/custom-roles.test.ts`; supersedes C-005 for custom roles (D-012).
+
+**Common.** JSON. HTTP auth is `Authorization: Bearer <token>`. Roles are `coordinator`, `member`, `guest`, held per workspace and read from the database on every request. A user may be in several workspaces. HTTP requests may send `X-Workspace: <board id>`; without it the user's first workspace is used, and a workspace the user is not in is `forbidden`. Every route and action reads and changes only that workspace: an id from another workspace is `not_found` or `invalid`. Errors are `{error:{code,message,current?}}`; `current` is the server card.
+
+| Code | HTTP | Meaning |
+|---|---|---|
+| `invalid` | 400 | bad input or message |
+| `unauthorized` | 401 | missing, bad or expired session or invite, or wrong login |
+| `forbidden` | 403 | the role may not do this |
+| `not_found` | 404 | no such item |
+| `conflict` | 409 | stale `version` (edit, archive, restore, delete); has `current` |
+| `move_rejected` | 409 | stale `version` on a move, or the `afterCardId` card left the column; has `current` |
+| `card_archived` | 409 | edit, move, comment or archive on an archived card; has `current` |
+| `rate_limited` | 429 | sign-in refused after too many failures |
+| `internal` | 500 | unexpected server error |
+
+**Shapes.** `user` = `{id,username,displayName,email,avatarUrl,role,boardId,permissions,customRole}`; `avatarUrl` is a `data:image/png|jpeg|webp;base64,…` URL or null; `role` is the role in workspace `boardId` (a holder of a custom role has `member`); `permissions` is `{can_create_cards,can_move_cards,can_edit_cards,can_delete_or_archive_cards,can_manage_labels,can_manage_columns,can_comment,can_invite}`, all booleans, of the built-in role or the custom role; `customRole` is `{id,name,color}` or null; `workspaceRole` = `{id,name,color,permissions,memberCount}`; `displayName` is the username for an invited user. `workspace` = `{id,name,slug,role,cardCount,memberCount}` (plus `joinCode` from `GET /api/workspaces/current` and only for people who can invite); `cardCount` excludes archived cards; `slug` is `demo-fleet` for the Demo Fleet workspace, else null. `label` = `{id,name,color}`; `color` is `red`, `blue`, `amber`, `green`, `purple`, `teal`, `pink` or `gray`. A card's `labels` is a list of label ids in the order the labels were created; an unknown id is `invalid`. `card` = `{id,columnId,title,description,assigneeId,dueDate,labels,position,version,archivedAt,deliveredAt}`; `dueDate` is `YYYY-MM-DD` or null; `position` is a fractional key, ordered bytewise. `column` = `{id,name,kind,position}`; `kind` is `ready`, `reserved`, `delivered`, `done` or null; `done` is an ordinary finished column with no extra rules. `comment` = `{id,cardId,author:{id,username},body,mentions,createdAt}`; `mentions` is a list of user ids. `event` = `{seq,type,cardId,actor,at,data}`; `actor` is `{id,username}` or null (system).
+
+**HTTP only.**
+| Route | Body → result | Who |
+|---|---|---|
+| `GET /health` | → `{ok:true}` | anyone |
+| `POST /api/auth/login` | `{login,password}` → `{token,user}`; `login` is username or email. After 5 failures in 15 minutes for one IP and `login` (any case), every attempt is `rate_limited` until 15 minutes after the first; success clears the count. The IP is `X-Real-IP` from the web proxy, else the socket address | anyone |
+| `POST /api/auth/signup` | `{username,displayName,password}` → 201 `{token,user}`; `displayName` has 1 to 100 characters, `password` 8 to 200; a taken username (any case, pending invites included) is `invalid`. Creates the user and a personal workspace named `<displayName>'s workspace` with columns To Do, In Progress, Done (`done`) and labels Bug (red), Feature (blue), Urgent (amber), Blocked (gray); the user is its Coordinator | anyone |
+| `POST /api/auth/logout` | → 204 | signed in |
+| `GET /api/me` | → `{user}` | signed in |
+| `GET /api/workspaces` | → `{workspaces}`, the user's own, oldest first | signed in |
+| `POST /api/workspaces` | `{name}` → 201 `{workspace}`; `name` has 2 to 60 characters after trimming. Makes the default columns and labels as at sign-up; the caller is Coordinator. Does not need `X-Workspace` | signed in |
+| `GET /api/workspaces/current` | → `{workspace}` of the active workspace, with `joinCode` (`KRO-` and 4 characters) | signed in; `joinCode` only with `can_invite` |
+| `PATCH /api/workspaces/current` | `{name}` (2 to 60) → `{workspace}` | Coordinator |
+| `POST /api/workspaces/join` | `{code}` (any case, trimmed) → `{workspace}`; adds the caller as `guest`; already a member changes nothing; unknown code is `not_found` | signed in |
+| `POST /api/workspaces/join-code/regenerate` | → `{joinCode}`; the old code stops working | Coordinator |
+| `PUT /api/me/avatar` | `{avatarUrl}` → `{user}`; a base64 data URL of a PNG, JPEG or WebP (signature checked) of at most 1,000,000 bytes, else `invalid`; this route accepts a body up to 1.6 MB | signed in |
+| `DELETE /api/me/avatar` | → `{user}` with `avatarUrl` null | signed in |
+| `POST /api/invites` | `{username,email?,role}` → 201 `{user,inviteToken,invitePath,expiresAt}`; repeating it for a user with no password yet replaces the invite. The invite is for the active workspace. A Member may give only `member` or `guest`, and may replace only an invite they made. A username that already has a password and is in the workspace is `invalid`; one that has a password but is not in it gets a link that adds it | Coordinator, Member |
+| `POST /api/invites/accept` | `{token,password}` → `{token,user}`. A pending account sets `password` (8 to 200 characters) and joins the invite's workspace; an account with a password gives that password (same sign-in limit as login, else `unauthorized`) and joins; `user.boardId` is the invite's workspace only for a pending account, else the user's first | holder of the invite |
+| `PATCH /api/users/:id/role` | `{role}` or `{customRoleId}` (exactly one) → `{user}`; `customRoleId` of another workspace is `not_found`, and it sets `role` to `member`; the last Coordinator keeps the role. A change cancels a pending user's invite made by someone else, and a demotion cancels the unused invites that user made. A person with `can_invite` who is not Coordinator may not change a Coordinator or give `coordinator` (`forbidden`) | Coordinator, `can_invite` |
+| `GET /api/roles` | → `{roles}` of the active workspace, oldest first | Coordinator |
+| `GET /api/roles/assignable` | → `{roles}` as `{id,name,color}`, oldest first | `can_invite` |
+| `POST /api/roles` | `{name,color,permissions}` → 201 `{role}`; `name` has 1 to 50 characters, unique in any case; `color` as for labels; `permissions` has all eight flags and no others | Coordinator |
+| `PATCH /api/roles/:id` | `{name?,color?,permissions?}` → `{role}` | Coordinator |
+| `DELETE /api/roles/:id` | → `{roleId}`; its members become plain `member` | Coordinator |
+| `GET /api/users` | → `{users}` of the active workspace; `email` is sent only to the Coordinator | signed in |
+| `GET /api/board` | → `{board:{id,name,lastSeq},columns,cards,labels}` for the active workspace, one consistent snapshot, no archived cards | signed in |
+| `GET /api/cards/archived` | → `{cards}` | signed in |
+| `GET /api/cards/:id` | → `{card,comments,history}` | signed in |
+| `GET /api/notifications` | → `{notifications,unreadCount}`, own only, for cards of the active workspace | signed in |
+
+**Changes.** The same action over HTTP (success 200, `{result}` unwrapped as the body) or WebSocket (`type` = action name). Guests are refused every one. `:id` in a route supplies `cardId`, `columnId`, `labelId` or `notificationId`.
+
+| Action | HTTP route | Fields → result |
+|---|---|---|
+| `card.create` | `POST /api/cards` | `{columnId,title,description?,assigneeId?,dueDate?,labels?}` → `{card}`; not in the delivered column |
+| `card.update` | `PATCH /api/cards/:id` | `{cardId,version,changes}` → `{card}` |
+| `card.move` | `POST /api/cards/:id/move` | `{cardId,version,toColumnId,afterCardId}` → `{card}`; `afterCardId` null = top |
+| `card.archive` | `POST /api/cards/:id/archive` | `{cardId,version}` → `{card}` |
+| `card.restore` | `POST /api/cards/:id/restore` | `{cardId,version}` → `{card}`, in the ready column, or the first non-delivered column if there is none |
+| `card.delete` | `DELETE /api/cards/:id` | `{cardId,version}` → `{cardId}` |
+| `comment.add` | `POST /api/cards/:id/comments` | `{cardId,body}` → `{comment}`; does not change `version` |
+| `column.create` | `POST /api/columns` | `{name}` → `{column}` |
+| `column.rename` | `PATCH /api/columns/:id` | `{columnId,name}` → `{column}` |
+| `column.move` | `POST /api/columns/:id/move` | `{columnId,afterColumnId}` → `{column}` |
+| `column.delete` | `DELETE /api/columns/:id` | `{columnId}` → `{columnId}`; `invalid` while it holds an unarchived card or is the last non-delivered column; its archived cards move to the first other non-delivered column |
+| `label.create` | `POST /api/labels` | `{name,color}` → `{label}`; `name` has 1 to 50 characters, unique in any case |
+| `label.update` | `PATCH /api/labels/:id` | `{labelId,name?,color?}` → `{label}`; card versions do not change |
+| `label.delete` | `DELETE /api/labels/:id` | `{labelId}` → `{labelId}`; first each card with the label, archived too, loses it with a new `version` and a `card.updated` event |
+| `notification.read` | `POST /api/notifications/:id/read` | `{notificationId}` → `{}` |
+| `notification.readAll` | `POST /api/notifications/read-all` | `{}` → `{}` |
+
+Custom role permissions (checked on every HTTP route and WebSocket message, read from the database each time): `card.create` needs `can_create_cards`; `card.update` `can_edit_cards`; `card.move` `can_move_cards`; `card.archive` `can_delete_or_archive_cards`; `comment.add` `can_comment`; `label.create` and `label.update` `can_manage_labels`; `POST /api/invites` `can_invite` (only `member` or `guest`). A built-in Member holds every flag except `can_manage_columns`; a Guest none. Coordinator only, or a custom role holding the flag: `column.*` (`can_manage_columns`), `card.delete` and `card.restore` (`can_delete_or_archive_cards`), `label.delete` (`can_manage_labels`).
+
+Coordinator only (in that workspace): moving into the delivered column, and `card.update`, `card.move`, `card.archive` on a delivered card; for custom roles too. The Coordinator may move a delivered card to an active column, which clears `deliveredAt`; a Member gets `forbidden`, and a stale `version` is still `move_rejected`. The client asks for confirmation first; the protocol has no field for it.
+
+**Events.** `card.created|updated|moved|archived|restored` with `data.card` (`updated` adds `data.changes` as `{field:{from,to}}`, with label names, not ids, for `labels`; `moved` adds `data.fromColumnId`, `data.fromColumnName` and `data.toColumnName`); `card.deleted` with `data.title`; `comment.added` with `data.comment`; `column.created|renamed|moved` with `data.column`; `column.deleted` with `data.columnId` and `data.name`; `label.created|updated` with `data.label`; `label.deleted` with `data.labelId`.
+
+**WebSocket** at `/ws`, text JSON.
+1. First client message: `{type:"hello",token,boardId?,lastSeq?}`; `boardId` picks the workspace (default: the user's first). `seq` numbers, replay, presence and notifications are per workspace.
+2. Server: `{type:"ready",user,lastSeq}`; then, if `lastSeq` was sent, each later `{type:"event",event}`; then `{type:"replay.done"}`. Live events follow. Each socket gets events once, in `seq` order, without gaps. A `lastSeq` above the server's is `invalid` and closes the socket.
+3. Change: `{type:<action>,requestId,...fields}` → `{type:"ok",requestId,result}` or `{type:"error",requestId,error}`. A reply and its event can arrive in either order.
+4. Presence: client sends `{type:"heartbeat"}` every 10 s (reply `heartbeat.ack`) and `{type:"presence.view",cardId|null}`; every role may. Server sends `{type:"presence",users:[{id,username,displayName,role,cardIds}]}` on change. A socket silent for 25 s is closed.
+5. The recipient gets `{type:"notification",notification}`, where `notification` = `{id,type,cardId,createdAt,readAt}` and `type` is `mention`, `reserved` or `due_soon`.
+6. Close codes: 4400 bad hello, 4401 no valid session or not in the `boardId` workspace (also on logout or expiry), 4408 heartbeat timeout.
+
+### C-006 · HTTP and WebSocket protocol between the web client and the API
+- **Status:** superseded-by C-007
 - **Interface:** below. Consumer: `apps/web`.
 - **Evidence:** `apps/api/src/roles.ts`, `apps/api/src/permissions.ts`, `apps/api/migrations/004_custom_roles.sql`, `apps/api/test/custom-roles.test.ts`; supersedes C-005 for custom roles (D-012); requested by the user 2026-12-03.
 

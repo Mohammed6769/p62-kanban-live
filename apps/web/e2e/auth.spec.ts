@@ -12,6 +12,8 @@ test('sign in: a wrong password keeps the username; the right one opens the Boar
   await expect(page.getByLabel('Username or email')).toHaveValue(COORDINATOR);
   await page.getByLabel('Password').fill(PASSWORD);
   await submit.click();
+  await expect(page.getByRole('heading', { name: 'Your boards' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open Demo Fleet' }).click();
   await expect(page.getByRole('heading', { name: 'Board', exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Board', exact: true })).toBeVisible();

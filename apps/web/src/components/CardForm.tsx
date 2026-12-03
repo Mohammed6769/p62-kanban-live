@@ -1,7 +1,7 @@
 import type { CardFields, User } from '../lib/types.ts';
 import { useWorkspace } from '../workspace.tsx';
 import { CardLabels } from './CardLabels.tsx';
-import { formatDay } from './ui.tsx';
+import { Avatar, formatDay } from './ui.tsx';
 
 export function CardForm({ values, users, onChange }: { values: CardFields; users: User[]; onChange(values: CardFields): void }) {
   const set = (change: Partial<CardFields>) => onChange({ ...values, ...change });
@@ -55,11 +55,12 @@ export function LabelPicker({ legend, chosen, onChange }: { legend: string; chos
 }
 
 export function CardFacts({ values, users }: { values: CardFields; users: User[] }) {
+  const assignee = users.find((u) => u.id === values.assigneeId);
   return (
     <dl className="stack">
       <div><dt className="caption muted">Title</dt><dd>{values.title}</dd></div>
       <div><dt className="caption muted">Description</dt><dd className="pre">{values.description || 'No description.'}</dd></div>
-      <div><dt className="caption muted">Assignee</dt><dd>{values.assigneeId ? users.find((u) => u.id === values.assigneeId)?.displayName ?? 'Unknown user' : 'Unassigned'}</dd></div>
+      <div><dt className="caption muted">Assignee</dt><dd>{assignee ? <span className="assignee"><Avatar size="sm" user={assignee} />{assignee.displayName}</span> : values.assigneeId ? 'Unknown user' : 'Unassigned'}</dd></div>
       <div><dt className="caption muted">Due date</dt><dd>{values.dueDate ? formatDay(values.dueDate) : 'No due date'}</dd></div>
       <div><dt className="caption muted">Labels</dt><dd>{values.labels.length ? <CardLabels ids={values.labels} /> : 'No labels'}</dd></div>
     </dl>

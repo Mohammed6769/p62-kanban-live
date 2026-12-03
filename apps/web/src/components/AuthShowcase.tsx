@@ -22,7 +22,7 @@ export function AuthShowcase() {
     <aside className="auth-showcase" aria-hidden="true">
       <div className="auth-brand">
         <BoardMark />
-        <div className="auth-wordmark">P62 <span>Board</span></div>
+        <div className="auth-wordmark">Kanban<span>RO</span></div>
         <p className="auth-tagline">Customizable workflows, columns, labels, roles and tasks for any team or business.</p>
       </div>
       <div className="auth-preview">

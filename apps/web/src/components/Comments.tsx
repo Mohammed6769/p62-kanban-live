@@ -4,15 +4,19 @@ import { messageOf } from '../lib/api.ts';
 import { insertMention, mentionAt, suggestions } from '../lib/mentions.ts';
 import type { Comment } from '../lib/types.ts';
 import { useWorkspace } from '../workspace.tsx';
-import { ErrorBlock, formatTime } from './ui.tsx';
+import { Avatar, ErrorBlock, formatTime } from './ui.tsx';
 
 export function CommentList({ comments }: { comments: Comment[] }) {
+  const { users } = useWorkspace();
   if (!comments.length) return <p className="muted">No comments yet.</p>;
   return (
     <ul className="stack">
       {comments.map((c) => (
         <li key={c.id} className="entry">
-          <p className="caption muted">{c.author.username} · {formatTime(c.createdAt)}</p>
+          <p className="caption muted comment-author">
+            <Avatar size="sm" user={users.find((u) => u.id === c.author.id) ?? { displayName: c.author.username }} />
+            <span>{c.author.username} · {formatTime(c.createdAt)}</span>
+          </p>
           <p className="pre">{c.body}</p>
         </li>
       ))}

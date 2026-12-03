@@ -10,7 +10,7 @@ export type Permission = (typeof PERMISSIONS)[number];
 export type Permissions = Record<Permission, boolean>;
 export type CustomRole = { id: string; name: string; color: string };
 export type User = {
-  id: string; username: string; displayName: string; email: string | null; role: Role; boardId: string;
+  id: string; username: string; displayName: string; email: string | null; avatarUrl: string | null; role: Role; boardId: string;
   permissions: Permissions; customRole: CustomRole | null;
 };
 

@@ -2,7 +2,7 @@ import type pg from 'pg';
 import { z } from 'zod';
 import { AppError } from './errors.ts';
 import { LABEL_COLORS } from './labels.ts';
-import { PERMISSIONS, requireCoordinator, type Permissions, type User } from './permissions.ts';
+import { PERMISSIONS, requireCoordinator, requirePermission, type Permissions, type User } from './permissions.ts';
 import { id, name, parse } from './validate.ts';
 
 export type WorkspaceRole = { id: string; name: string; color: string; permissions: Permissions; memberCount: number };
@@ -25,6 +25,12 @@ async function unique<T>(query: Promise<T>): Promise<T> {
     if ((error as { code?: string }).code === '23505') throw new AppError('invalid', 'A role with this name already exists.');
     throw error;
   }
+}
+
+export async function assignableRoles(pool: pg.Pool, user: User) {
+  requirePermission(user, 'can_invite', 'Your role cannot see roles.');
+  const { rows } = await pool.query('SELECT id, name, color FROM workspace_roles WHERE board_id = $1 ORDER BY created_at, id', [user.boardId]);
+  return { roles: rows };
 }
 
 export async function listRoles(pool: pg.Pool, user: User) {

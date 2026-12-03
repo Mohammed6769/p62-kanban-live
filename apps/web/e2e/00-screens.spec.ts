@@ -60,6 +60,9 @@ for (const theme of ['light', 'dark'] as const) {
 
       const context = await signedInContext(browser, data.coordinator, options);
       const page = await context.newPage();
+      await page.goto('/workspaces');
+      await expect(page.getByRole('button', { name: 'Open Demo Fleet' })).toBeVisible();
+      await shoot(page, 'DS-007-hub');
       await page.goto('/');
       await expect(cardIn(page, data.main.title)).toBeVisible();
       await shoot(page, 'DS-001');

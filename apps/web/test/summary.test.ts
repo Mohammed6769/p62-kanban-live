@@ -45,3 +45,10 @@ test('a plain Done column counts as done and its cards are never overdue', () =>
   ];
   assert.deepEqual(summarize(cards, plain, now), { active: 1, done: 2, overdue: 1, value: 0, priced: 0 });
 });
+
+test('any EUR amount in a description counts as a price, so budgets show on non-fleet boards', () => {
+  assert.equal(minimumPrice('Budget 4 500 EUR for ads'), 4500);
+  assert.equal(minimumPrice('Costs 1.200 €'), 1200);
+  assert.equal(minimumPrice('Minimum price 900 EUR, list price 2 000 EUR'), 900);
+  assert.equal(minimumPrice('Ship 12 boxes by Friday'), null);
+});
