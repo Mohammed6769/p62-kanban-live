@@ -5,7 +5,7 @@ import { systemWrite, type Published } from './write.ts';
 export const JOB_INTERVAL_MS = 5 * 60_000;
 
 export async function runJobs(pool: pg.Pool, now: Date): Promise<Published[]> {
-  const boards = (await pool.query('SELECT id FROM boards ORDER BY id')).rows.map((r) => r.id as string);
+  const boards = (await pool.query('SELECT id FROM boards WHERE deleted_at IS NULL ORDER BY id')).rows.map((r) => r.id as string);
   return Promise.all(boards.map((boardId) => runBoardJobs(pool, boardId, now)));
 }
 

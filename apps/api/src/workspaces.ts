@@ -3,13 +3,13 @@ import type pg from 'pg';
 import { z } from 'zod';
 import { transaction } from './db.ts';
 import { AppError } from './errors.ts';
-import { requireCoordinator, requirePermission, type User } from './permissions.ts';
+import { requireCoordinator, type Account, type User } from './permissions.ts';
 import { parse, text } from './validate.ts';
 
 export const DEMO_SLUG = 'demo-fleet';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const workspaceName = text(60).trim().min(2);
+export const workspaceName = text(60).trim().min(2);
 
 async function newJoinCode(db: pg.PoolClient): Promise<string> {
   for (let attempt = 0; attempt < 20; attempt++) {
@@ -54,7 +54,7 @@ export async function currentWorkspace(pool: pg.Pool, user: User) {
   return { workspace: { ...workspace, ...(code && { joinCode: code }) } };
 }
 
-export async function createNamedWorkspace(pool: pg.Pool, user: User, body: unknown) {
+export async function createNamedWorkspace(pool: pg.Pool, user: { id: string }, body: unknown) {
   const input = parse(z.object({ name: workspaceName }), body);
   return transaction(pool, async (db) => {
     const boardId = await createWorkspace(db, user.id, input.name);
@@ -80,7 +80,7 @@ export async function regenerateJoinCode(pool: pg.Pool, user: User) {
 
 export async function joinWorkspace(pool: pg.Pool, user: { id: string }, body: unknown) {
   const input = parse(z.object({ code: text(40).trim().min(1) }), body);
-  const board = (await pool.query('SELECT id FROM boards WHERE join_code = $1', [input.code.toUpperCase()])).rows[0];
+  const board = (await pool.query('SELECT id FROM boards WHERE join_code = $1 AND deleted_at IS NULL', [input.code.toUpperCase()])).rows[0];
   if (!board) throw new AppError('not_found', 'No board has this code. Check it and try again.');
   await pool.query(
     `INSERT INTO members (board_id, user_id, role) VALUES ($1, $2, 'guest') ON CONFLICT (board_id, user_id) DO NOTHING`,
@@ -88,7 +88,7 @@ export async function joinWorkspace(pool: pg.Pool, user: { id: string }, body: u
   return { workspace: await summaryOf(pool, user.id, board.id) };
 }
 
-export async function setAvatar(pool: pg.Pool, user: User, body: unknown) {
+export async function setAvatar(pool: pg.Pool, user: Account, body: unknown) {
   const input = parse(z.object({ avatarUrl: z.string().max(1_500_000).nullable() }), body);
   if (input.avatarUrl !== null) {
     const found = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(input.avatarUrl);

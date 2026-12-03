@@ -10,6 +10,7 @@
 ## Index
 - D-009 · Password sign-in through single-use invites and server-side sessions · _superseded-by D-010_
 - D-010 · Password sign-in through open sign-up or invites, and server-side sessions · _superseded-by D-011_
+- D-011 · Workspaces: every sign-up gets its own, invites add people to one, the fleet demo stays in Demo Fleet · _superseded-by D-014_
 
 ---
 
@@ -31,3 +32,12 @@
 - **Evidence:** User approval of the proposal, 2026-12-01; Q-023
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-01
+
+## D-011 · Workspaces: every sign-up gets its own, invites add people to one, the fleet demo stays in Demo Fleet
+- **Status:** superseded-by D-014
+- **Date:** 2026-12-02
+- **Rule:** Each board is a workspace, and a user may be in several, with a role in each (`members`). Anyone can sign up with a username, a display name and a password of at least 8 characters; that creates a personal workspace with the columns To Do, In Progress and Done and the labels Bug, Feature, Urgent and Blocked, and the user is its Coordinator. An invite link adds a person to the inviter's workspace with the invited role: a new account sets a password; an account that has one proves it with that password. Users sign in with username or email plus password, with server-side sessions (random tokens stored hashed; sessions and invites last 7 days). The `done` column kind is an ordinary finished column (no Coordinator-only rules, unlike `delivered`). If `COORDINATOR_USERNAME` and `COORDINATOR_PASSWORD` are set in `.env`, that account is created at startup as Coordinator of the Demo Fleet workspace (`slug` `demo-fleet`, the original truck board); both blank means nobody owns it. `SEED_DEMO=true` fills only Demo Fleet, and only while it has never been used. Every HTTP route and WebSocket event acts on one workspace the user belongs to (D-003).
+- **Why:** The product serves any team, while the 40-truck dealership data is only for interview demos and must never appear on a new user's board.
+- **Rejected:** A single shared board where the first sign-up is Coordinator (D-010); one database per workspace.
+- **Evidence:** User approval of the proposal, 2026-12-02; Q-027; `apps/api/migrations/003_workspaces.sql`
+- **Source:** user · confidence high

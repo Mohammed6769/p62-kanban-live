@@ -1,13 +1,14 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type pg from 'pg';
 import { findAction } from './actions.ts';
+import * as admin from './admin.ts';
 import * as auth from './auth.ts';
 import { getArchived, getBoard, getCard } from './cards.ts';
 import { AppError, toAppError } from './errors.ts';
 import type { LoginLimit } from './login-limit.ts';
 import { listNotifications } from './notifications.ts';
 import * as roles from './roles.ts';
-import type { User } from './permissions.ts';
+import type { Account, User } from './permissions.ts';
 import { id } from './validate.ts';
 import * as spaces from './workspaces.ts';
 import type { Hub } from './ws.ts';
@@ -42,7 +43,9 @@ function clientIp(req: IncomingMessage): string {
 }
 
 type Request = { user: User; tokenHash: string; body: Record<string, unknown>; param: string };
+type AccountRequest = Omit<Request, 'user'> & { user: Account };
 type Reply = { status?: number; body?: unknown };
+type AccountRoute = [method: string, path: RegExp, run: (request: AccountRequest) => Promise<Reply>];
 type Route = [method: string, path: RegExp, run: (request: Request) => Promise<Reply>];
 
 const path = (pattern: string) => new RegExp(`^${pattern.replace(':id', '([^/]+)')}$`);
@@ -58,22 +61,44 @@ export function createHandler(pool: pg.Pool, hub: () => Hub, loginLimit: LoginLi
   const read = (pattern: string, run: (request: Request) => Promise<unknown>): Route =>
     ['GET', path(pattern), async (request) => ({ body: await run(request) })];
 
-  const routes: Route[] = [
+  /** Routes that need a signed-in account but no workspace. */
+  const accountRoutes: AccountRoute[] = [
     ['POST', path('/api/auth/logout'), async ({ tokenHash }) => {
       await auth.logout(pool, tokenHash);
       hub().closeSession(tokenHash);
       return { status: 204 };
     }],
-    read('/api/me', async ({ user }) => ({ user })),
-    read('/api/users', ({ user }) => auth.listUsers(pool, user)),
-    read('/api/workspaces', ({ user }) => spaces.listWorkspaces(pool, user.id)),
-    read('/api/workspaces/current', ({ user }) => spaces.currentWorkspace(pool, user)),
+    ['GET', path('/api/me'), async ({ user }) => ({ body: { user } })],
+    ['GET', path('/api/workspaces'), async ({ user }) => ({ body: await spaces.listWorkspaces(pool, user.id) })],
     ['POST', path('/api/workspaces'), async ({ user, body }) => ({ status: 201, body: await spaces.createNamedWorkspace(pool, user, body) })],
-    ['PATCH', path('/api/workspaces/current'), async ({ user, body }) => ({ body: await spaces.renameWorkspace(pool, user, body) })],
     ['POST', path('/api/workspaces/join'), async ({ user, body }) => ({ body: await spaces.joinWorkspace(pool, user, body) })],
-    ['POST', path('/api/workspaces/join-code/regenerate'), async ({ user }) => ({ body: await spaces.regenerateJoinCode(pool, user) })],
     ['PUT', path('/api/me/avatar'), async ({ user, body }) => ({ body: await spaces.setAvatar(pool, user, body) })],
     ['DELETE', path('/api/me/avatar'), async ({ user }) => ({ body: await spaces.setAvatar(pool, user, { avatarUrl: null }) })],
+    ['GET', path('/api/admin/overview'), async ({ user }) => ({ body: await admin.overview(pool, user) })],
+    ['POST', path('/api/admin/users/:id/password'), async ({ user, tokenHash, body, param }) => {
+      const result = await admin.setPassword(pool, user, tokenHash, { ...body, userId: param });
+      hub().closeUser(result.userId, tokenHash);
+      return { body: result };
+    }],
+    ['DELETE', path('/api/admin/users/:id'), async ({ user, param }) => {
+      const result = await admin.deleteUser(pool, user, { userId: param });
+      hub().closeUser(result.userId);
+      return { body: result };
+    }],
+    ['DELETE', path('/api/admin/workspaces/:id'), async ({ user, param }) => {
+      const result = await admin.deleteWorkspace(pool, user, { workspaceId: param });
+      hub().closeBoard(result.workspaceId);
+      return { body: result };
+    }],
+    ['PATCH', path('/api/admin/workspaces/:id/members'), async ({ user, body, param }) =>
+      ({ body: await admin.setRole(pool, user, { ...body, workspaceId: param }) })],
+  ];
+
+  const routes: Route[] = [
+    read('/api/users', ({ user }) => auth.listUsers(pool, user)),
+    read('/api/workspaces/current', ({ user }) => spaces.currentWorkspace(pool, user)),
+    ['PATCH', path('/api/workspaces/current'), async ({ user, body }) => ({ body: await spaces.renameWorkspace(pool, user, body) })],
+    ['POST', path('/api/workspaces/join-code/regenerate'), async ({ user }) => ({ body: await spaces.regenerateJoinCode(pool, user) })],
     read('/api/board', ({ user }) => getBoard(pool, user.boardId)),
     read('/api/cards/archived', ({ user }) => getArchived(pool, user.boardId)),
     read('/api/cards/:id', async ({ user, param }) => {
@@ -123,12 +148,20 @@ export function createHandler(pool: pg.Pool, hub: () => Hub, loginLimit: LoginLi
     const wanted = req.headers['x-workspace'];
     const workspace = typeof wanted === 'string' && id.safeParse(wanted).success ? wanted : undefined;
     const user = token ? await auth.sessionUser(pool, tokenHash, workspace) : undefined;
-    if (!user) throw new AppError('unauthorized', 'Sign in again.');
-    if (wanted !== undefined && user.boardId !== wanted) throw new AppError('forbidden', 'You are not in this workspace.');
+    const account: Account | undefined = user ?? (token ? await auth.sessionAccount(pool, tokenHash) : undefined);
+    if (!account) throw new AppError('unauthorized', 'Sign in again.');
+    const request = async () => (method === 'GET' ? {} : await readBody(req, pathname === '/api/me/avatar' ? MAX_AVATAR_BODY : MAX_BODY));
+    const scoped = !pathname.startsWith('/api/admin/');
+    if (scoped && wanted !== undefined && user && user.boardId !== wanted) throw new AppError('forbidden', 'You are not in this workspace.');
+    for (const [routeMethod, pattern, run] of accountRoutes) {
+      const match = method === routeMethod && pattern.exec(pathname);
+      if (match) return run({ user: account, tokenHash, param: match[1] ?? '', body: await request() });
+    }
     for (const [routeMethod, pattern, run] of routes) {
       const match = method === routeMethod && pattern.exec(pathname);
       if (match) {
-        return run({ user, tokenHash, param: match[1] ?? '', body: method === 'GET' ? {} : await readBody(req, pathname === '/api/me/avatar' ? MAX_AVATAR_BODY : MAX_BODY) });
+        if (!user) throw new AppError('forbidden', 'Create or join a workspace first.');
+        return run({ user, tokenHash, param: match[1] ?? '', body: await request() });
       }
     }
     throw new AppError('not_found', 'Not found.');

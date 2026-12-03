@@ -9,8 +9,8 @@ export type Permission = (typeof PERMISSIONS)[number];
 export type Permissions = Record<Permission, boolean>;
 export type CustomRole = { id: string; name: string; color: LabelColor };
 export type User = {
-  id: string; username: string; displayName: string; email?: string | null; avatarUrl?: string | null; role: Role; boardId: string;
-  permissions?: Permissions; customRole?: CustomRole | null;
+  id: string; username: string; displayName: string; email?: string | null; avatarUrl?: string | null; role: Role; boardId: string | null;
+  siteAdmin?: boolean; permissions?: Permissions; customRole?: CustomRole | null;
 };
 export type WorkspaceRole = { id: string; name: string; color: LabelColor; permissions: Permissions; memberCount: number };
 export type WorkspaceInfo = {
@@ -35,6 +35,15 @@ export type BoardEvent = {
 };
 export type Notification = {
   id: string; type: 'mention' | 'reserved' | 'due_soon'; cardId: string; createdAt: string; readAt: string | null;
+};
+export type OverviewUser = {
+  id: string; username: string; displayName: string; email: string | null; siteAdmin: boolean; active: boolean;
+  passwordStatus: 'hashed' | 'not_set'; workspaces: { id: string; name: string; role: Role; customRole: string | null }[];
+};
+export type Overview = {
+  users: OverviewUser[];
+  workspaces: { id: string; name: string; slug: string | null; memberCount: number; cardCount: number }[];
+  invites: { userId: string; username: string; workspaceId: string; workspaceName: string; role: Role; createdBy: string | null; expiresAt: string }[];
 };
 export type AssignableRole = { id: string; name: string; color: LabelColor };
 export type Present = { id: string; username: string; displayName: string; role: Role; cardIds: string[] };

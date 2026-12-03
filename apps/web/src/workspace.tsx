@@ -155,7 +155,7 @@ export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, o
       live.current = connectLive({
         url: `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`,
         token,
-        boardId: user.boardId,
+        boardId: user.boardId ?? undefined,
         lastSeq: () => boardRef.current!.lastSeq,
         onStatus(next) {
           setStatus(next);

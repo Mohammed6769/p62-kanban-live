@@ -211,3 +211,15 @@
 - **AI choices to confirm:** the tests follow D-012 and D-013, so a Member inviting `member`/`guest` and changing non-Coordinator roles is not treated as Coordinator-only; the browser test was added because API tests cannot show that a payload does not run.
 - **Checks:** see PR; no `//` comments in `apps/api` or `apps/web`.
 - **Human review:** approved
+
+## 2026-12-03 · Optional workspace at sign-up and site administration (`feat/site-admin-optional-workspace`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** a minimalist `/admin` with all users, workspaces and invites, password status and reset, role changes and deletion; an optional workspace at sign-up; tests; PR.
+- **Decided by the user:** site administration belongs to the `.env` account only; deletion deactivates and keeps history.
+- **Produced:** migration `006_site_admin.sql`; `admin.ts` and `/api/admin/*`; accounts without a workspace; sign-up choice and optional name; `SiteAdmin` (tab on `/admin`), flat admin sections; D-014 (supersedes D-011), C-008 (supersedes C-007), README and `.env.example`.
+- **AI choices to confirm:** password hashes are not sent, only "hashed" or "not set"; an existing account with the `.env` name becomes administrator only if the password matches; deleted usernames stay taken; the only Coordinator of a shared workspace cannot be deleted; admin role changes use built-in roles; `/accept-invite` shows the hub with the join-code form.
+- **Found and fixed:** a browser test showed the hub's join form being remounted when boards loaded, which wiped typed input.
+- **Not changed:** Q-029 (self-escalation through custom roles) is still open.
+- **Checks:** see PR; no `//` comments in `apps/api` or `apps/web`.
+- **Human review:** approved

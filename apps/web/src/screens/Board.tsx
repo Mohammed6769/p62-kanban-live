@@ -65,8 +65,8 @@ export function Board() {
           <Bell />
           <ThemeToggle />
           <Link to="/archived" className="button">Archived cards</Link>
-          {invitableRoles(me).length > 0 && (
-            <Link to="/admin" className="button">{me.role === 'coordinator' ? 'Admin' : 'Invite'}</Link>
+          {(invitableRoles(me).length > 0 || me.siteAdmin) && (
+            <Link to="/admin" className="button">{me.role === 'coordinator' || me.siteAdmin ? 'Admin' : 'Invite'}</Link>
           )}
           <button type="button" onClick={w.signOut}>Sign out</button>
         </div>

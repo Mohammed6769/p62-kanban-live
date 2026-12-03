@@ -14,9 +14,9 @@
 - D-006 · WebSocket sync with sequence-number event replay
 - D-007 · Fractional indexing for card order
 - D-008 · Detect conflicts, keep the draft, show both versions
-- D-011 · Workspaces: every sign-up gets its own, invites add people to one, the fleet demo stays in Demo Fleet
 - D-012 · Custom roles per workspace: a custom role sits on top of Member, with eight permission flags the server enforces
 - D-013 · KanbanRO boards: named boards, a shareable join code that joins as Guest, profile pictures, and a hub after sign-in
+- D-014 · Workspaces are optional at sign-up, and the .env account is the only site administrator
 
 ---
 
@@ -86,16 +86,6 @@
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-01
 
-## D-011 · Workspaces: every sign-up gets its own, invites add people to one, the fleet demo stays in Demo Fleet
-- **Status:** approved
-- **Date:** 2026-12-02
-- **Rule:** Each board is a workspace, and a user may be in several, with a role in each (`members`). Anyone can sign up with a username, a display name and a password of at least 8 characters; that creates a personal workspace with the columns To Do, In Progress and Done and the labels Bug, Feature, Urgent and Blocked, and the user is its Coordinator. An invite link adds a person to the inviter's workspace with the invited role: a new account sets a password; an account that has one proves it with that password. Users sign in with username or email plus password, with server-side sessions (random tokens stored hashed; sessions and invites last 7 days). The `done` column kind is an ordinary finished column (no Coordinator-only rules, unlike `delivered`). If `COORDINATOR_USERNAME` and `COORDINATOR_PASSWORD` are set in `.env`, that account is created at startup as Coordinator of the Demo Fleet workspace (`slug` `demo-fleet`, the original truck board); both blank means nobody owns it. `SEED_DEMO=true` fills only Demo Fleet, and only while it has never been used. Every HTTP route and WebSocket event acts on one workspace the user belongs to (D-003).
-- **Why:** The product serves any team, while the 40-truck dealership data is only for interview demos and must never appear on a new user's board.
-- **Rejected:** A single shared board where the first sign-up is Coordinator (D-010); one database per workspace.
-- **Evidence:** User approval of the proposal, 2026-12-02; Q-027; `apps/api/migrations/003_workspaces.sql`
-- **Source:** user · confidence high
-- **Confirmed:** 2026-12-02
-
 ## D-012 · Custom roles per workspace: a custom role sits on top of Member, with eight permission flags the server enforces
 - **Status:** approved
 - **Date:** 2026-12-03
@@ -113,5 +103,15 @@
 - **Why:** Teams of any domain need several named boards and an easy way to bring people in without an invite link.
 - **Rejected:** Joining as Member by default (a code may leak); a separate image store or URL (extra service, hotlinking).
 - **Evidence:** User request, 2026-12-03; `apps/api/migrations/005_join_codes_avatars.sql`; `apps/api/src/workspaces.ts`; C-007
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-03
+
+## D-014 · Workspaces are optional at sign-up, and the .env account is the only site administrator
+- **Status:** approved
+- **Date:** 2026-12-03
+- **Rule:** Each board is a workspace; a user may be in several or none, with a role in each (`members`). Anyone can sign up with a username, a display name and a password of at least 8 characters, and chooses whether to create a workspace (default yes: columns To Do, In Progress, Done, labels Bug, Feature, Urgent, Blocked, the user is Coordinator). Without one they land on the hub to join with a code or create one. An invite link adds a person to the inviter's workspace with the invited role: a new account sets a password, an existing one proves it. Users sign in with username or email plus password, with server-side sessions (random tokens stored hashed; sessions and invites last 7 days). The `done` column kind is an ordinary finished column. If `COORDINATOR_USERNAME` and `COORDINATOR_PASSWORD` are set, that account is created at startup as Coordinator of Demo Fleet (`slug` `demo-fleet`) and is the only site administrator; an account that already had the name gets that only if the password matches. `SEED_DEMO=true` fills only Demo Fleet, only while never used. The site administrator sees all accounts, workspaces and active invites, sets new passwords (hashes are never sent to a client), changes built-in roles anywhere, and deletes accounts and workspaces by deactivating them: rows, cards and history stay (D-005). Every board route and WebSocket event acts on one workspace the user belongs to (D-003).
+- **Why:** People who only join others should not get an empty board, and someone must be able to help locked-out users without every Coordinator gaining power over all accounts.
+- **Rejected:** Site administration for every Coordinator (anyone who signs up is one); permanent erasure (breaks append-only history); showing password hashes.
+- **Evidence:** User request and answers, 2026-12-03; `apps/api/src/admin.ts`; `apps/api/migrations/006_site_admin.sql`; C-008
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-03

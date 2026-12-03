@@ -99,6 +99,9 @@ for (const theme of ['light', 'dark'] as const) {
       await page.goto('/admin');
       await expect(page.getByRole('row', { name: /ana/ }).first()).toBeVisible();
       await shoot(page, 'DS-005');
+      await page.getByRole('button', { name: 'All accounts' }).click();
+      await expect(page.getByRole('region', { name: 'Active invites' })).toBeVisible();
+      await shoot(page, 'DS-005-site');
       await context.close();
     });
   }
