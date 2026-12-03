@@ -39,8 +39,20 @@ Set in `.env` (never committed). Docker Compose builds the API's `DATABASE_URL` 
 
 Outside Compose the API also reads `DATABASE_URL` and `PORT`; tests read `TEST_DATABASE_URL`.
 
+## Deploy on Render (one Node Web Service)
+`npm run build` builds the web app into `apps/web/dist`; the API (Node 26 runs the TypeScript directly, no compile step) serves it with a fallback to `index.html` for client routes, next to `/api/*`, `/ws` and `/health`. The root `.npmrc` keeps dev dependencies (Vite) installed under `NODE_ENV=production`.
+
+| Setting | Value |
+|---|---|
+| Runtime | Node 26 (`engines`); a Render PostgreSQL database in the same region |
+| Build Command | `npm ci && npm run build` |
+| Start Command | `npm start` |
+| Health Check Path | `/health` |
+
+Environment variables: `DATABASE_URL` (the database's Internal URL; for an external URL append `?sslmode=require`), `NODE_ENV=production`, `COORDINATOR_USERNAME`, `COORDINATOR_PASSWORD` (at least 8 characters), `SEED_DEMO=true`. Render sets `PORT`; the server listens on `PORT`, else 3000. Migrations run at startup.
+
 ## Environments
-Development: local Docker Compose. Live: a Linux VPS, Render or Railway (not chosen yet, Q-010). Screenshots: headless Playwright, written to `docs/design/screens/` by the browser tests.
+Development: local Docker Compose. Live: Render as above (Q-010 still records the host choice). Screenshots: headless Playwright, written to `docs/design/screens/` by the browser tests.
 
 ## Checks
 ```bash

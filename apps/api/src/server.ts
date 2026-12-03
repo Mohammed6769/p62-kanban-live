@@ -7,6 +7,7 @@ import { seedDemo } from './demo.ts';
 import { createHandler } from './http.ts';
 import { JOB_INTERVAL_MS, runJobs } from './jobs.ts';
 import { createLoginLimit } from './login-limit.ts';
+import { createStaticHandler } from './static.ts';
 import { createHub, type Hub } from './ws.ts';
 
 const PRESENCE_TIMEOUT_MS = 25_000;
@@ -17,6 +18,8 @@ export type AppOptions = {
   coordinator?: { username: string; password: string };
   /** fills the never-used Demo Fleet workspace with demo trucks */
   demo?: boolean;
+  /** built web app to serve next to the API; omitted, nothing is served */
+  webDir?: string;
   /** shortened by tests */
   presenceTimeoutMs?: number;
   /** sign-in limit clock, replaced by tests */
@@ -37,7 +40,16 @@ export async function createApp(options: AppOptions): Promise<App> {
   }
 
   let hub: Hub;
-  const server = createServer(createHandler(pool, () => hub, createLoginLimit(options.now)));
+  const api = createHandler(pool, () => hub, createLoginLimit(options.now));
+  const web = options.webDir ? createStaticHandler(options.webDir) : null;
+  const server = createServer(async (req, res) => {
+    try {
+      if (web && await web(req, res)) return;
+    } catch (error) {
+      console.error('static file failed:', error);
+    }
+    if (!res.headersSent) await api(req, res);
+  });
   hub = createHub(server, pool, options.presenceTimeoutMs ?? PRESENCE_TIMEOUT_MS);
 
   const jobs = async (now: Date) => { for (const published of await runJobs(pool, now)) hub.publish(published); };
