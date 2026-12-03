@@ -37,6 +37,7 @@
 - Q-026 · Can columns be deleted? · _answered_
 - Q-027 · Does every sign-up share one board, or get its own workspace? · _answered_
 - Q-028 · Should the Coordinator be able to deactivate or remove a workspace member?
+- Q-029 · May a person who can invite give themselves or others more permissions than they have? · _investigating_
 
 ---
 
@@ -313,3 +314,11 @@
 - **Question:** The Admin redesign request mentions controls to "deactivate/manage the member". No such API or rule exists (D-011 has no removal). What should deactivate mean (cannot sign in, or leaves the workspace), what happens to their cards, comments and sessions, and who may do it?
 - **Proposed answer:**
 
+---
+
+## Q-029 · May a person who can invite give themselves or others more permissions than they have?
+- **Status:** investigating
+- **Blocks:** closing a privilege escalation allowed by D-013
+- **Who answers:** Mohammed6769
+- **Proposed answer:** No. Someone who is not the Coordinator may not change their own role, and may assign a built-in or custom role only if every permission in it is one they hold, to a target whose current permissions they also all hold. Evidence: `apps/api/src/auth.ts` (`changeRole`) lets a plain Member assign themselves a custom role with every flag, including `can_manage_columns`; shown by the `todo` test in `apps/api/test/security.test.ts`.
+- **Answer:**
