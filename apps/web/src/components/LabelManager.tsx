@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { messageOf } from '../lib/api.ts';
 import { canDeleteLabel } from '../lib/permissions.ts';
 import { LABEL_COLORS, type Label, type LabelColor } from '../lib/types.ts';
@@ -9,10 +9,23 @@ import { Confirm, Dialog, ErrorBlock, LabelChip } from './ui.tsx';
 const colorName = (color: string) => color[0]!.toUpperCase() + color.slice(1);
 
 function ColorSelect({ label, value, onChange }: { label: string; value: LabelColor; onChange(color: LabelColor): void }) {
+  const move = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = LABEL_COLORS[(LABEL_COLORS.indexOf(value) + step + LABEL_COLORS.length) % LABEL_COLORS.length]!;
+    onChange(next);
+    requestAnimationFrame(() => e.currentTarget.querySelector<HTMLElement>(`[data-color="${next}"]`)?.focus());
+  };
   return (
-    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as LabelColor)}>
-      {LABEL_COLORS.map((color) => <option key={color} value={color}>{colorName(color)}</option>)}
-    </select>
+    <div className="swatches" role="radiogroup" aria-label={label} onKeyDown={move}>
+      {LABEL_COLORS.map((color) => (
+        <button key={color} type="button" role="radio" data-color={color} aria-label={colorName(color)} aria-checked={color === value}
+          tabIndex={color === value ? 0 : -1} className={`swatch label-${color}`} onClick={() => onChange(color)}>
+          {color === value && <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6.5l2.5 2.5 4.5-5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+        </button>
+      ))}
+    </div>
   );
 }
 

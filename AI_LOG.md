@@ -110,3 +110,12 @@
 - **Assertions changed (approved with D-011):** API `open-workspace.test.ts` (sign-up role is Coordinator; "first sign-up is Coordinator" became "every sign-up has a workspace of its own"; the demo test uses the `.env` Coordinator instead of a first sign-up) and web `summary.test.ts` (`ready` became `done`).
 - **Checks:** type check and build passed, API 80/80 (9 new), web unit 67/67 (3 new), browser 38/38 in Docker (3 new; one offline Admin test and one screenshot test each failed once and passed on rerun, no code change), screenshots regenerated and viewed (light and dark, 1440 and 360 px), ledger lint passed with two file-size warnings, no `//` comments in `apps/api` or `apps/web`.
 - **Human review:** approved
+
+## 2026-12-03 · Color swatch picker for labels (`feat/color-swatch-picker`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** replace the text-only color dropdown in the label manager with a visual swatch picker.
+- **Produced:** `ColorSelect` in `LabelManager.tsx` is now a `radiogroup` of round `radio` buttons (`aria-label` = color name, `aria-checked`, arrow-key navigation, checkmark and ring on the selected one) filled with the label badge colors; used for create and edit label. No role color picker exists. Color values and API payloads are unchanged.
+- **AI choices to confirm:** the browser test `open-workspace.spec.ts` changed how it picks a color (click a radio instead of `selectOption`); its assertions are unchanged.
+- **Checks:** type check passed, web unit 67/67, browser 38/38 in Docker, screenshots regenerated and viewed (light and dark), no `//` comments in `apps/web`. No ledger change.
+- **Human review:** approved
