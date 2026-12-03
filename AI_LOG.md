@@ -191,3 +191,13 @@
 - **AI choices to confirm:** the disconnect is the browser going offline and back online (Playwright `setOffline`), not a server outage; Client A's changes are sent through the API with A's session while A's page shows them.
 - **Checks:** see PR; no `//` comments in `apps/api` or `apps/web`.
 - **Human review:** approved
+
+## 2026-12-03 · Two-browser concurrent edit and archive conflicts (`test/two-browser-conflicts`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** a browser test with two signed-in clients editing the same card field at once, and moving a card another user has just archived.
+- **Produced:** `apps/web/e2e/two-clients.spec.ts`: the second save gets 409 `conflict`, both texts are shown, nothing is preselected or overwritten, and a manual merge reaches both browsers (D-008); moving a just-archived card gets 409 `card_archived`, shows "This card is archived.", and the card stays archived in its column. No product code changed.
+- **AI choices to confirm:** to make the archive race deterministic, the test holds Client B's incoming WebSocket board events so B still shows the card; the request and the server's refusal are real. Also fixed a 1 ms timer flake in `reconnect.spec.ts` (the wait is now 30,050 ms; the 30,000 ms assertion is unchanged).
+- **Seen, not fixed:** `states.spec.ts` "offline on Archived cards and Admin" failed once in a full run ("Could not load users." shown after going offline), then passed 20 of 20 repeats alone. Likely cause, not verified: a user-list reload still in flight when Admin goes offline.
+- **Checks:** see PR; no `//` comments in `apps/api` or `apps/web`.
+- **Human review:** approved
