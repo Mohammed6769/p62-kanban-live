@@ -97,7 +97,7 @@ export function App() {
       </main>
     );
   }
-  if (path === '/admin' && session.user.siteAdmin && !session.user.boardId) return <SitePage api={api} user={session.user} />;
+  if (path === '/site-admin') return <SitePage api={api} user={session.user} signOut={signOut} />;
   if (path === '/workspaces' || path === '/accept-invite' || !session.user.boardId) {
     return <Hub api={api} user={session.user} onOpen={switchWorkspace} signOut={signOut} />;
   }

@@ -232,3 +232,15 @@
 - **AI choices to confirm:** a custom role's delete/archive, label and column flags count as more than a built-in Member's, so a Member cannot hand them out; an invite is refused at acceptance when its creator may no longer grant that role; changing one's own role within one's permissions, and lowering the role of someone with more permissions (not the Coordinator), remain allowed. The web Admin page is unchanged: a refused choice shows the server's message.
 - **Checks:** see PR; no `//` comments in `apps/api` or `apps/web`.
 - **Human review:** approved
+
+## 2026-12-03 · Dedicated site administrator and `/site-admin` (`feat/dedicated-site-admin`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** a dedicated site-administrator account with a given name (with a space) and password, seeded at startup; the site view on its own `/site-admin` route with 403 for others; Q-029 fixed; tests, docs, PR.
+- **Done differently:** the name and password are not in the repository (AGENTS.md hard rule). The account is seeded from `SITE_ADMIN_USERNAME` and `SITE_ADMIN_PASSWORD`; the requested values were written only to the local, ignored `.env`.
+- **Produced:** `ensureAdmins` (replaces `ensureCoordinator`); API routes renamed `/api/admin/*` → `/api/site-admin/*`; `/site-admin` page, removed from `/admin`; compose variables; DS-008; D-016 (supersedes D-014), C-010 (supersedes C-009). Q-029 was already fixed (D-015); its tests pass unchanged.
+- **Existing tests edited:** route paths and the site view's location changed in `site-admin.test.ts`, `security.test.ts`, `site-admin.spec.ts` and the screenshot spec, because the request moved them.
+- **AI choices to confirm:** spaces are allowed only in the dedicated administrator's name; an existing password is never overwritten; a non-administrator opening `/site-admin` sees a refusal message (the 403 is on the API).
+- **Found and fixed:** the intermittent `states.spec.ts` offline Admin failure recorded earlier recurred: a user-list refresh failing because the browser went offline showed "Could not load users.". Admin now ignores a failure while offline (it reloads on reconnect).
+- **Checks:** see PR; no `//` comments in `apps/api` or `apps/web`.
+- **Human review:** approved

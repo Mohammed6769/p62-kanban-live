@@ -6,7 +6,7 @@ import { AppError } from './errors.ts';
 import type { Account } from './permissions.ts';
 import { id, parse, role } from './validate.ts';
 
-/** D-014: site administration is for the .env account only, whatever role anyone holds in a workspace. */
+/** D-016: site administration is for the .env accounts only, whatever role anyone holds in a workspace. */
 function requireSiteAdmin(user: Account): void {
   if (!user.siteAdmin) throw new AppError('forbidden', 'Only the site administrator can do this.');
 }

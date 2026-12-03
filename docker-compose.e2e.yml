@@ -23,6 +23,8 @@ services:
       DATABASE_URL: postgres://kanban@db:5432/kanban
       COORDINATOR_USERNAME: ${COORDINATOR_USERNAME:?set COORDINATOR_USERNAME in .env}
       COORDINATOR_PASSWORD: ${COORDINATOR_PASSWORD:?set COORDINATOR_PASSWORD in .env}
+      SITE_ADMIN_USERNAME: site admin e2e
+      SITE_ADMIN_PASSWORD: ${COORDINATOR_PASSWORD}
       PORT: "3000"
     depends_on:
       db: { condition: service_healthy }
@@ -49,6 +51,7 @@ services:
       HOME: /tmp
       COORDINATOR_USERNAME: ${COORDINATOR_USERNAME}
       COORDINATOR_PASSWORD: ${COORDINATOR_PASSWORD}
+      SITE_ADMIN_USERNAME: site admin e2e
       E2E_BASE_URL: http://web
       E2E_OUTPUT: /tmp/results
       E2E_SCREENS: /screens

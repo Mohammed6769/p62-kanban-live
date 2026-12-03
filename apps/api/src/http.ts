@@ -74,23 +74,23 @@ export function createHandler(pool: pg.Pool, hub: () => Hub, loginLimit: LoginLi
     ['POST', path('/api/workspaces/join'), async ({ user, body }) => ({ body: await spaces.joinWorkspace(pool, user, body) })],
     ['PUT', path('/api/me/avatar'), async ({ user, body }) => ({ body: await spaces.setAvatar(pool, user, body) })],
     ['DELETE', path('/api/me/avatar'), async ({ user }) => ({ body: await spaces.setAvatar(pool, user, { avatarUrl: null }) })],
-    ['GET', path('/api/admin/overview'), async ({ user }) => ({ body: await admin.overview(pool, user) })],
-    ['POST', path('/api/admin/users/:id/password'), async ({ user, tokenHash, body, param }) => {
+    ['GET', path('/api/site-admin/overview'), async ({ user }) => ({ body: await admin.overview(pool, user) })],
+    ['POST', path('/api/site-admin/users/:id/password'), async ({ user, tokenHash, body, param }) => {
       const result = await admin.setPassword(pool, user, tokenHash, { ...body, userId: param });
       hub().closeUser(result.userId, tokenHash);
       return { body: result };
     }],
-    ['DELETE', path('/api/admin/users/:id'), async ({ user, param }) => {
+    ['DELETE', path('/api/site-admin/users/:id'), async ({ user, param }) => {
       const result = await admin.deleteUser(pool, user, { userId: param });
       hub().closeUser(result.userId);
       return { body: result };
     }],
-    ['DELETE', path('/api/admin/workspaces/:id'), async ({ user, param }) => {
+    ['DELETE', path('/api/site-admin/workspaces/:id'), async ({ user, param }) => {
       const result = await admin.deleteWorkspace(pool, user, { workspaceId: param });
       hub().closeBoard(result.workspaceId);
       return { body: result };
     }],
-    ['PATCH', path('/api/admin/workspaces/:id/members'), async ({ user, body, param }) =>
+    ['PATCH', path('/api/site-admin/workspaces/:id/members'), async ({ user, body, param }) =>
       ({ body: await admin.setRole(pool, user, { ...body, workspaceId: param }) })],
   ];
 
@@ -151,7 +151,7 @@ export function createHandler(pool: pg.Pool, hub: () => Hub, loginLimit: LoginLi
     const account: Account | undefined = user ?? (token ? await auth.sessionAccount(pool, tokenHash) : undefined);
     if (!account) throw new AppError('unauthorized', 'Sign in again.');
     const request = async () => (method === 'GET' ? {} : await readBody(req, pathname === '/api/me/avatar' ? MAX_AVATAR_BODY : MAX_BODY));
-    const scoped = !pathname.startsWith('/api/admin/');
+    const scoped = !pathname.startsWith('/api/site-admin/');
     if (scoped && wanted !== undefined && user && user.boardId !== wanted) throw new AppError('forbidden', 'You are not in this workspace.');
     for (const [routeMethod, pattern, run] of accountRoutes) {
       const match = method === routeMethod && pattern.exec(pathname);
