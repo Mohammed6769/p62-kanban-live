@@ -10,6 +10,7 @@ import { ConnectionBanner } from '../components/Notices.tsx';
 import { Banner, Confirm, ErrorBlock, formatTime, RoleBadge, ROLE_NAMES, Skeleton } from '../components/ui.tsx';
 
 const ROLES = Object.entries(ROLE_NAMES) as [Role, string][];
+const initialsOf = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const choiceOf = (user: User) => (user.customRole ? `custom:${user.customRole.id}` : user.role);
 
 export function Admin() {
@@ -17,15 +18,18 @@ export function Admin() {
   const coordinator = me.role === 'coordinator';
   return (
     <main className="page">
-      <header className="topbar">
-        <Link to="/" className="button">Back to Board</Link>
-        <h1>{coordinator ? 'Admin and invites' : 'Invite'}</h1>
-        <ThemeToggle />
-      </header>
-      <ConnectionBanner />
-      {coordinator ? <Manage />
-        : invitableRoles(me.role).length ? <InviteForm onInvited={() => {}} />
-          : <p>Only the Coordinator can open this page.</p>}
+      <div className="admin">
+        <header className="topbar">
+          <Link to="/" className="button">Back to Board</Link>
+          <h1>{coordinator ? 'Admin and invites' : 'Invite'}</h1>
+          <ThemeToggle />
+        </header>
+        {coordinator && <p className="muted">Manage your workspace team: invite people, define roles and choose who can do what.</p>}
+        <ConnectionBanner />
+        {coordinator ? <Manage />
+          : invitableRoles(me.role).length ? <InviteForm onInvited={() => {}} />
+            : <p>Only the Coordinator can open this page.</p>}
+      </div>
     </main>
   );
 }
@@ -62,7 +66,7 @@ function InviteForm({ onInvited }: { onInvited(): void }) {
   return (
     <form className="panel stack" aria-label="Invite user" onSubmit={(e) => void send(e)}>
       <h2>Invite user</h2>
-      <div className="row">
+      <div className="invite-bar">
         <label className="field grow">Username<input value={username} maxLength={50} autoCapitalize="none" onChange={(e) => setUsername(e.target.value)} /></label>
         <label className="field grow">Email (optional)<input type="email" value={email} maxLength={320} onChange={(e) => setEmail(e.target.value)} /></label>
         <label className="field grow">Role
@@ -71,8 +75,6 @@ function InviteForm({ onInvited }: { onInvited(): void }) {
             {invitableRoles(me.role).map((value) => <option key={value} value={value}>{ROLE_NAMES[value]}</option>)}
           </select>
         </label>
-      </div>
-      <div className="row">
         <button type="submit" className="primary" disabled={!username || !role || !online || inviting}>
           {inviting ? 'Inviting…' : 'Invite user'}
         </button>
@@ -141,14 +143,19 @@ function Manage() {
         {!users ? !loadFailed && <Skeleton label="Loading users" /> : (
           <>
             {users.every((u) => u.id === me.id) && <p className="muted">No other users yet. Invite a user to add them.</p>}
-            <table>
+            <table className="team">
               <thead><tr><th>User</th><th>Current role</th><th>Change role</th><th>Actions</th></tr></thead>
               <tbody>
                 {users.map((user) => {
                   const next = chosen[user.id] ?? choiceOf(user);
                   return (
                     <tr key={user.id}>
-                      <td>{user.displayName}<span className="caption muted"> @{user.username}{user.email && ` · ${user.email}`}</span></td>
+                      <td>
+                        <div className="member">
+                          <span className={`initials label-${user.customRole?.color ?? 'gray'}`} aria-hidden="true">{initialsOf(user.displayName)}</span>
+                          <span>{user.displayName}<span className="caption muted member-meta"> @{user.username}{user.email && ` · ${user.email}`}</span></span>
+                        </div>
+                      </td>
                       <td><RoleBadge user={user} /></td>
                       <td>
                         <select aria-label={`Role for ${user.username}`} value={next}

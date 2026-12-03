@@ -129,3 +129,12 @@
 - **Checks:** type check passed, API 91/91 (10 new), web unit 71/71 (4 new), browser 40/40 in Docker (2 new), screenshots regenerated and viewed, no `//` comments in `apps/api` or `apps/web`. No existing assertion changed.
 - **Human review:** approved
 
+## 2026-12-03 · Admin page visual upgrade (`feat/admin-redesign`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** a centered 1140px Admin container with a subtitle; a horizontal invite bar; a roles builder with a live badge preview, permission tiles and role cards; a team table with initials avatars, role badges and inline controls; tests, PR, merge, rebuild web.
+- **Produced:** web only (`Admin.tsx`, `Roles.tsx`, `app.css`); no API, permission, decision or contract change. Controls, labels and accessibility names are kept. Existing custom roles are now cards (badge, member count, active-permission pills, Edit and Delete); the editor opens with Edit.
+- **AI choices to confirm:** no deactivate or remove control, because no API or rule exists (recorded as Q-028); the role editor is collapsed until Edit, so my own browser test `custom-roles.spec.ts` (written last session) now clicks Edit and Delete role from the card header, with the same assertions; the preview pill is `aria-hidden`; on narrow screens table rows become stacked blocks.
+- **Checks:** type check and build passed, web unit 71/71, browser 40/40 in Docker, screenshots regenerated and viewed (light, dark, 1440 and 360 px), no `//` comments in `apps/web`, ledger lint passed.
+- **Human review:** approved
+

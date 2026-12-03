@@ -36,6 +36,7 @@
 - Q-025 · Who manages board labels? · _answered_
 - Q-026 · Can columns be deleted? · _answered_
 - Q-027 · Does every sign-up share one board, or get its own workspace? · _answered_
+- Q-028 · Should the Coordinator be able to deactivate or remove a workspace member?
 
 ---
 
@@ -304,3 +305,11 @@
 - **Answer:** (2026-12-02) Each user gets their own workspace with default columns and labels and is its Coordinator. Several workspaces per user, with a switcher. An existing account may accept an invite to another workspace. A plain `done` column kind is added. The `.env` Coordinator owns the Demo Fleet workspace, the only place with the truck data. The summary strip shows Portfolio value only when cards carry a "Minimum price … EUR" amount.
 - **Recorded as:** D-011, C-005
 - **Confirmed:** 2026-12-02
+
+## Q-028 · Should the Coordinator be able to deactivate or remove a workspace member?
+- **Status:** open
+- **Blocks:** a deactivate or remove control on the Admin Users table
+- **Who answers:** Mohammed6769
+- **Question:** The Admin redesign request mentions controls to "deactivate/manage the member". No such API or rule exists (D-011 has no removal). What should deactivate mean (cannot sign in, or leaves the workspace), what happens to their cards, comments and sessions, and who may do it?
+- **Proposed answer:**
+
