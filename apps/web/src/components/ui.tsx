@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import type { Label, Present } from '../lib/types.ts';
+import type { Label, Present, User } from '../lib/types.ts';
 
 const ICONS = {
   alert: 'M12 3 2 20h20L12 3Zm0 6v5m0 3v.5',
@@ -162,3 +162,8 @@ const moment = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short'
 export const formatDay = (date: string) => day.format(new Date(`${date}T00:00:00Z`));
 export const formatTime = (at: string) => moment.format(new Date(at));
 export const ROLE_NAMES = { coordinator: 'Coordinator', member: 'Member', guest: 'Guest' } as const;
+
+export function RoleBadge({ user }: { user: Pick<User, 'role' | 'customRole'> }) {
+  const name = user.customRole?.name ?? ROLE_NAMES[user.role];
+  return <span className={`label label-${user.customRole?.color ?? 'gray'}`} data-role-badge>{name}</span>;
+}

@@ -8,7 +8,7 @@ import { Confirm, Dialog, ErrorBlock, LabelChip } from './ui.tsx';
 
 const colorName = (color: string) => color[0]!.toUpperCase() + color.slice(1);
 
-function ColorSelect({ label, value, onChange }: { label: string; value: LabelColor; onChange(color: LabelColor): void }) {
+export function ColorSelect({ label, value, onChange }: { label: string; value: LabelColor; onChange(color: LabelColor): void }) {
   const move = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
@@ -59,7 +59,7 @@ export function LabelManager({ onClose }: { onClose(): void }) {
         {board?.labels.map((label) => (
           <LabelRow key={label.id} label={label} online={online}
             onSave={(changes) => run('PATCH', `/api/labels/${label.id}`, changes)}
-            onDelete={canDeleteLabel(me.role) ? () => setAsking(label) : undefined} />
+            onDelete={canDeleteLabel(me) ? () => setAsking(label) : undefined} />
         ))}
       </ul>
       {!board?.labels.length && <p className="muted">No labels yet. Create one below.</p>}

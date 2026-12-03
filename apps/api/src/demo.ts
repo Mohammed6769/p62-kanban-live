@@ -1,7 +1,7 @@
 import type pg from 'pg';
 import { createCard, moveCard, updateCard } from './cards.ts';
 import { addComment } from './comments.ts';
-import type { User } from './permissions.ts';
+import { roleFields, type User } from './permissions.ts';
 import { systemWrite, type Write } from './write.ts';
 import { DEMO_SLUG } from './workspaces.ts';
 
@@ -166,7 +166,7 @@ export async function seedDemo(pool: pg.Pool, now = new Date()) {
       const { rows } = await db.query(
         `INSERT INTO users (username, display_name) VALUES ($1, $2) RETURNING id`, [username, displayName]);
       await db.query(`INSERT INTO members (board_id, user_id, role) VALUES ($1, $2, 'member')`, [boardId, rows[0].id]);
-      people.set(username, { id: rows[0].id, username, displayName, email: null, role: 'member', boardId });
+      people.set(username, { id: rows[0].id, username, displayName, email: null, boardId, ...roleFields('member') });
     }
     await db.query('INSERT INTO labels (board_id, name, color) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [boardId, 'Verificat', 'teal']);
     const labels = new Map<string, string>(
@@ -176,7 +176,7 @@ export async function seedDemo(pool: pg.Pool, now = new Date()) {
     const row = (await db.query(
       `SELECT u.id, u.username, coalesce(u.display_name, u.username) AS "displayName" FROM members m JOIN users u ON u.id = m.user_id
        WHERE m.board_id = $1 AND m.role = 'coordinator' AND u.password_hash IS NOT NULL ORDER BY m.joined_at LIMIT 1`, [boardId])).rows[0];
-    const coordinator: User | undefined = row && { ...row, email: null, role: 'coordinator', boardId };
+    const coordinator: User | undefined = row && { ...row, email: null, boardId, ...roleFields('coordinator') };
 
     const context: Context = { people, labels, columns, coordinator, now };
     for (const [index, truck] of TRUCKS.entries()) await addTruck(write.as, truck, index, context);
@@ -219,7 +219,7 @@ async function addTruck(as: Write['as'], truck: Truck, index: number, { people, 
       })).card;
     }
     const delivered = column === 4;
-    const mover = delivered ? { ...worker, role: 'coordinator' as const } : worker;
+    const mover = delivered ? { ...worker, ...roleFields('coordinator') } : worker;
     card = (await moveCard(as(delivered ? null : worker.id, when), mover,
       { cardId: card.id, version: card.version, toColumnId: columns[column]!, afterCardId: null })).card;
     if (delivered) await as(null).db.query('UPDATE cards SET delivered_at = $2 WHERE id = $1', [card.id, when]);

@@ -15,6 +15,7 @@
 - D-007 · Fractional indexing for card order
 - D-008 · Detect conflicts, keep the draft, show both versions
 - D-011 · Workspaces: every sign-up gets its own, invites add people to one, the fleet demo stays in Demo Fleet
+- D-012 · Custom roles per workspace: a custom role sits on top of Member, with eight permission flags the server enforces
 
 ---
 
@@ -93,3 +94,13 @@
 - **Evidence:** User approval of the proposal, 2026-12-02; Q-027; `apps/api/migrations/003_workspaces.sql`
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-02
+
+## D-012 · Custom roles per workspace: a custom role sits on top of Member, with eight permission flags the server enforces
+- **Status:** approved
+- **Date:** 2026-12-03
+- **Rule:** The Coordinator of a workspace may create custom roles (`workspace_roles`: name, badge color, eight boolean permissions `can_create_cards`, `can_move_cards`, `can_edit_cards`, `can_delete_or_archive_cards`, `can_manage_labels`, `can_manage_columns`, `can_comment`, `can_invite`) and assign any built-in or custom role to a member (`members.custom_role_id`). Built-in roles stay as they are. A custom-role holder keeps `members.role = 'member'`, and the server reads the flags from the database on every HTTP route and WebSocket message (D-003). Deleting a role returns its members to plain Member. Moving into the delivered column and changing delivered cards stay Coordinator-only; a custom role holding a flag may do the actions a built-in Member never could (delete, restore, label delete, columns) only through that flag.
+- **Why:** Teams need roles between Member and Guest without changing the three built-in roles.
+- **Rejected:** Inviting straight into a custom role (invites carry built-in roles only); a flag to unlock the delivered column.
+- **Evidence:** User request, 2026-12-03; `apps/api/migrations/004_custom_roles.sql`; `apps/api/src/permissions.ts`; C-006
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-03

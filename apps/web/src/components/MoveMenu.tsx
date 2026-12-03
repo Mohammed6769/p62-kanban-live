@@ -16,7 +16,7 @@ export function MoveMenu({ card, filters = noFilters }: { card: Card; filters?: 
     <Popover label="Move to" trigger="Move to…" disabled={!online} reason="Connect to move cards.">
       {(close) => (
         <div className="stack">
-          {moveTargets(me.role, card, board.columns).map((column) => (
+          {moveTargets(me, card, board.columns).map((column) => (
             <button key={column.id} type="button" onClick={() => {
               close();
               move(card, column.id, cardsIn(all, column.id).at(-1)?.id ?? null);

@@ -40,7 +40,7 @@ designs:
     name: Admin and invites
     status: implemented
     mock: docs/design/mocks/DS-005.md
-    notes: "invite users, assign roles (Coordinator)"
+    notes: "invite users, custom roles and permissions, assign roles (Coordinator)"
     source: apps/web/src/screens/Admin.tsx
     screens: "docs/design/screens/DS-005.{light,dark}[.small].png"
   - id: DS-006

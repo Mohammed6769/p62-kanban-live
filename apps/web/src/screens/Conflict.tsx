@@ -45,7 +45,7 @@ export function Conflict({ draft, onDone }: { draft: Draft; onDone(): void }) {
   const choices: Choices = card && draft.choicesVersion === card.version ? draft.choices ?? {} : {};
   const fields = card ? differingFields(draft.values, card) : [];
   const missing = loadError instanceof ApiError && loadError.status === 404;
-  const locked = missing || (!!card && !!board && !canEdit(me.role, card, board.columns));
+  const locked = missing || (!!card && !!board && !canEdit(me, card, board.columns));
   const resolved = card ? resolve(draft.values, card, choices) : { complete: false, changes: {} };
   const mergedTitleEmpty = choices.title?.keep === 'merged' && !String(choices.title.value).trim();
 

@@ -2,7 +2,7 @@ import { generateKeyBetween } from 'fractional-indexing';
 import { z } from 'zod';
 import { rehomeArchived, restoreColumn } from './cards.ts';
 import { AppError } from './errors.ts';
-import { requireCoordinator, type User } from './permissions.ts';
+import { requireElevated, type User } from './permissions.ts';
 import { id, name } from './validate.ts';
 import type { Write } from './write.ts';
 
@@ -12,7 +12,7 @@ const missing = () => new AppError('not_found', 'This column is not available.')
 export const createColumnSchema = z.object({ name: name(100) });
 
 export async function createColumn({ db, boardId, emit }: Write, user: User, input: z.infer<typeof createColumnSchema>) {
-  requireCoordinator(user);
+  requireElevated(user, 'can_manage_columns');
   const last = (await db.query('SELECT max(position_key) AS key FROM columns WHERE board_id = $1', [boardId])).rows[0].key;
   const column = (await db.query(
     `INSERT INTO columns (board_id, name, position_key) VALUES ($1, $2, $3) RETURNING ${COLUMNS}`,
@@ -24,7 +24,7 @@ export async function createColumn({ db, boardId, emit }: Write, user: User, inp
 export const renameColumnSchema = z.object({ columnId: id, name: name(100) });
 
 export async function renameColumn({ db, boardId, emit }: Write, user: User, input: z.infer<typeof renameColumnSchema>) {
-  requireCoordinator(user);
+  requireElevated(user, 'can_manage_columns');
   const column = (await db.query(
     `UPDATE columns SET name = $2 WHERE id = $1 AND board_id = $3 RETURNING ${COLUMNS}`, [input.columnId, input.name, boardId])).rows[0];
   if (!column) throw missing();
@@ -35,7 +35,7 @@ export async function renameColumn({ db, boardId, emit }: Write, user: User, inp
 export const moveColumnSchema = z.object({ columnId: id, afterColumnId: id.nullable() });
 
 export async function moveColumn({ db, boardId, emit }: Write, user: User, input: z.infer<typeof moveColumnSchema>) {
-  requireCoordinator(user);
+  requireElevated(user, 'can_manage_columns');
   if (input.afterColumnId === input.columnId) throw new AppError('invalid', 'A column cannot be placed after itself.');
   let after: string | null = null;
   if (input.afterColumnId) {
@@ -58,7 +58,7 @@ export async function moveColumn({ db, boardId, emit }: Write, user: User, input
 export const deleteColumnSchema = z.object({ columnId: id });
 
 export async function deleteColumn(write: Write, user: User, input: z.infer<typeof deleteColumnSchema>) {
-  requireCoordinator(user);
+  requireElevated(user, 'can_manage_columns');
   const { db, boardId, emit } = write;
   const column = (await db.query('SELECT id, name, kind FROM columns WHERE id = $1 AND board_id = $2', [input.columnId, boardId])).rows[0];
   if (!column) throw missing();

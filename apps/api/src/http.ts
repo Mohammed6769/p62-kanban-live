@@ -6,6 +6,7 @@ import { getArchived, getBoard, getCard } from './cards.ts';
 import { AppError, toAppError } from './errors.ts';
 import type { LoginLimit } from './login-limit.ts';
 import { listNotifications } from './notifications.ts';
+import * as roles from './roles.ts';
 import type { User } from './permissions.ts';
 import { id } from './validate.ts';
 import { listWorkspaces } from './workspaces.ts';
@@ -72,6 +73,10 @@ export function createHandler(pool: pg.Pool, hub: () => Hub, loginLimit: LoginLi
       return getCard(pool, user.boardId, param);
     }),
     read('/api/notifications', ({ user }) => listNotifications(pool, user)),
+    read('/api/roles', ({ user }) => roles.listRoles(pool, user)),
+    ['POST', path('/api/roles'), async ({ user, body }) => ({ status: 201, body: await roles.createRole(pool, user, body) })],
+    ['PATCH', path('/api/roles/:id'), async ({ user, body, param }) => ({ body: await roles.updateRole(pool, user, { ...body, roleId: param }) })],
+    ['DELETE', path('/api/roles/:id'), async ({ user, param }) => ({ body: await roles.deleteRole(pool, user, { roleId: param }) })],
     ['POST', path('/api/invites'), async ({ user, body }) => ({ status: 201, body: await auth.invite(pool, user, body) })],
     ['PATCH', path('/api/users/:id/role'), async ({ user, body, param }) =>
       ({ body: await auth.changeRole(pool, user, { ...body, userId: param }) })],

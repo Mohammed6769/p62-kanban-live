@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { transaction } from './db.ts';
 import { AppError } from './errors.ts';
 import type { LoginLimit } from './login-limit.ts';
-import { requireCoordinator, requireWriter, type Role, type User } from './permissions.ts';
+import { permissionsFor, requireCoordinator, requirePermission, roleFields, type Role, type User } from './permissions.ts';
 import { id, name, parse, role, text } from './validate.ts';
 import { createWorkspace, DEMO_SLUG } from './workspaces.ts';
 
@@ -29,22 +29,27 @@ async function verifyPassword(password: string, stored: string): Promise<boolean
 
 const noAccountHash = hashPassword(newToken());
 
-const USER = `u.id, u.username, coalesce(u.display_name, u.username) AS "displayName", u.email, m.role, m.board_id AS "boardId"`;
-const toUser = (r: any): User =>
-  ({ id: r.id, username: r.username, displayName: r.displayName, email: r.email, role: r.role, boardId: r.boardId });
+const USER = `u.id, u.username, coalesce(u.display_name, u.username) AS "displayName", u.email, m.role, m.board_id AS "boardId",
+  wr.id AS "roleId", wr.name AS "roleName", wr.color AS "roleColor", wr.permissions AS "rolePermissions"`;
+const ROLE = 'LEFT JOIN workspace_roles wr ON wr.id = m.custom_role_id';
+const toUser = (r: any): User => ({
+  id: r.id, username: r.username, displayName: r.displayName, email: r.email, role: r.role, boardId: r.boardId,
+  permissions: permissionsFor(r.role, r.rolePermissions),
+  customRole: r.roleId ? { id: r.roleId, name: r.roleName, color: r.roleColor } : null,
+});
 
 type Db = pg.Pool | pg.PoolClient;
 
 export async function userById(db: Db, userId: string, boardId: string): Promise<User | undefined> {
   const { rows } = await db.query(
-    `SELECT ${USER} FROM users u JOIN members m ON m.user_id = u.id AND m.board_id = $2 WHERE u.id = $1`, [userId, boardId]);
+    `SELECT ${USER} FROM users u JOIN members m ON m.user_id = u.id AND m.board_id = $2 ${ROLE} WHERE u.id = $1`, [userId, boardId]);
   return rows[0] && toUser(rows[0]);
 }
 
 /** The user behind a live session in `boardId`, or in their first workspace when that is not given or not theirs. */
 export async function sessionUser(db: Db, tokenHash: string, boardId?: string): Promise<User | undefined> {
   const { rows } = await db.query(
-    `SELECT ${USER} FROM sessions s JOIN users u ON u.id = s.user_id JOIN members m ON m.user_id = u.id
+    `SELECT ${USER} FROM sessions s JOIN users u ON u.id = s.user_id JOIN members m ON m.user_id = u.id ${ROLE}
      WHERE s.token_hash = $1 AND s.expires_at > now()
      ORDER BY coalesce(m.board_id = $2::uuid, false) DESC, m.joined_at LIMIT 1`,
     [tokenHash, boardId ?? null]);
@@ -110,7 +115,7 @@ export async function invite(pool: pg.Pool, viewer: User, body: unknown) {
     await db.query('SELECT id FROM boards WHERE id = $1 FOR UPDATE', [viewer.boardId]);
     const actor = await userById(db, viewer.id, viewer.boardId);
     if (!actor) throw new AppError('unauthorized', 'Sign in again.');
-    requireWriter(actor);
+    requirePermission(actor, 'can_invite', 'Your role cannot invite people.');
     const input = parse(inviteSchema, body);
     if (input.role === 'coordinator') requireCoordinator(actor, 'Only the Coordinator can invite a Coordinator.');
     const email = input.email ?? null;
@@ -151,7 +156,7 @@ export async function invite(pool: pg.Pool, viewer: User, body: unknown) {
       [hashToken(token), userId, actor.boardId, input.role, actor.id]);
     const user = pending
       ? await userById(db, userId, actor.boardId)
-      : { id: userId, username: existing.username, displayName: existing.displayName, email: null, role: input.role, boardId: actor.boardId };
+      : { id: userId, username: existing.username, displayName: existing.displayName, email: null, boardId: actor.boardId, ...roleFields(input.role) };
     return { user, inviteToken: token, invitePath: `/invite/${token}`, expiresAt: rows[0].expires_at };
   });
 }
@@ -189,7 +194,8 @@ export async function acceptInvite(pool: pg.Pool, limit: LoginLimit, ip: string,
   });
 }
 
-const roleSchema = z.object({ userId: id, role });
+const roleSchema = z.object({ userId: id, role: role.optional(), customRoleId: id.optional() })
+  .refine((v) => (v.role === undefined) !== (v.customRoleId === undefined), 'give either role or customRoleId');
 
 export async function changeRole(pool: pg.Pool, actorUser: User, body: unknown) {
   return transaction(pool, async (db) => {
@@ -200,16 +206,22 @@ export async function changeRole(pool: pg.Pool, actorUser: User, body: unknown) 
     const input = parse(roleSchema, body);
     const target = await userById(db, input.userId, actor.boardId);
     if (!target) throw new AppError('not_found', 'This user is not available.');
-    if (target.role === 'coordinator' && input.role !== 'coordinator') {
+    if (input.customRoleId && !(await db.query(
+      'SELECT 1 FROM workspace_roles WHERE id = $1 AND board_id = $2', [input.customRoleId, actor.boardId])).rowCount) {
+      throw new AppError('not_found', 'This role is not available.');
+    }
+    const next: Role = input.role ?? 'member';
+    if (target.role === 'coordinator' && next !== 'coordinator') {
       const others = await db.query(
         `SELECT 1 FROM members m JOIN users u ON u.id = m.user_id
          WHERE m.board_id = $2 AND m.role = 'coordinator' AND u.password_hash IS NOT NULL AND u.id <> $1`,
         [target.id, actor.boardId]);
       if (!others.rowCount) throw new AppError('forbidden', 'The last Coordinator keeps the role.');
     }
-    await db.query('UPDATE members SET role = $3 WHERE user_id = $1 AND board_id = $2', [target.id, actor.boardId, input.role]);
-    if (input.role !== target.role) await cancelInvites(db, actor, target, input.role);
-    return { user: { ...target, role: input.role } };
+    await db.query('UPDATE members SET role = $3, custom_role_id = $4 WHERE user_id = $1 AND board_id = $2',
+      [target.id, actor.boardId, next, input.customRoleId ?? null]);
+    if (next !== target.role) await cancelInvites(db, actor, target, next);
+    return { user: await userById(db, target.id, actor.boardId) };
   });
 }
 
@@ -230,7 +242,7 @@ async function cancelInvites(db: pg.PoolClient, actor: User, target: User, next:
 
 export async function listUsers(pool: pg.Pool, viewer: User) {
   const { rows } = await pool.query(
-    `SELECT ${USER} FROM users u JOIN members m ON m.user_id = u.id WHERE m.board_id = $1 ORDER BY lower(u.username)`,
+    `SELECT ${USER} FROM users u JOIN members m ON m.user_id = u.id ${ROLE} WHERE m.board_id = $1 ORDER BY lower(u.username)`,
     [viewer.boardId]);
   return { users: rows.map(toUser).map(({ email, ...u }) => (viewer.role === 'coordinator' ? { ...u, email } : u)) };
 }

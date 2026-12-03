@@ -6,7 +6,7 @@ import { transaction } from './db.ts';
 import { AppError } from './errors.ts';
 import { cardHistory } from './events.ts';
 import { listLabels } from './labels.ts';
-import { requireCardAccess, requireCoordinator, type User } from './permissions.ts';
+import { requireCardAccess, requireCoordinator, requireElevated, requirePermission, type Permission, type User } from './permissions.ts';
 import { id, name, text, version } from './validate.ts';
 import type { Write } from './write.ts';
 
@@ -47,12 +47,14 @@ async function findColumn(db: pg.PoolClient, boardId: string, columnId: string):
 }
 
 /** The current card, after the checks shared by edit, move and archive. */
-async function cardToChange(db: pg.PoolClient, user: User, input: { cardId: string; version: number }, code?: 'move_rejected') {
+async function cardToChange(
+  db: pg.PoolClient, user: User, permission: Permission, input: { cardId: string; version: number }, code?: 'move_rejected',
+) {
   const card = await findCard(db, user.boardId, input.cardId);
   requireNotArchived(card);
   requireVersion(card, input.version, code);
   const column = await findColumn(db, user.boardId, card.columnId);
-  requireCardAccess(user, column.kind);
+  requireCardAccess(user, permission, column.kind);
   return { card, column };
 }
 
@@ -127,7 +129,8 @@ export const createSchema = z.object({
   labels: fields.labels.optional(),
 });
 
-export async function createCard(write: Write, _user: User, input: z.infer<typeof createSchema>) {
+export async function createCard(write: Write, user: User, input: z.infer<typeof createSchema>) {
+  requirePermission(user, 'can_create_cards', 'Your role cannot create cards.');
   const { db, boardId, emit } = write;
   const column = await findColumn(db, boardId, input.columnId);
   if (column.kind === 'delivered') {
@@ -152,7 +155,7 @@ export const updateSchema = z.object({
 });
 
 export async function updateCard({ db, emit }: Write, user: User, input: z.infer<typeof updateSchema>) {
-  const { card: before } = await cardToChange(db, user, input);
+  const { card: before } = await cardToChange(db, user, 'can_edit_cards', input);
   const keys = Object.keys(input.changes) as (keyof typeof SQL_NAME)[];
   if (keys.includes('assigneeId') && input.changes.assigneeId !== before.assigneeId) {
     await requireAssignee(db, user.boardId, input.changes.assigneeId);
@@ -173,7 +176,7 @@ export const moveSchema = z.object({ cardId: id, version, toColumnId: id, afterC
 export async function moveCard(write: Write, user: User, input: z.infer<typeof moveSchema>) {
   const { db, emit } = write;
   if (input.afterCardId === input.cardId) throw new AppError('invalid', 'A card cannot be placed after itself.');
-  const { card: before, column: from } = await cardToChange(db, user, input, 'move_rejected');
+  const { card: before, column: from } = await cardToChange(db, user, 'can_move_cards', input, 'move_rejected');
   const to = await findColumn(db, user.boardId, input.toColumnId);
   if (to.kind === 'delivered') requireCoordinator(user, `Only the Coordinator can move a card to ${to.name}.`);
 
@@ -213,7 +216,7 @@ export async function archive({ db, emit }: Write, cardId: string): Promise<Card
 }
 
 export async function archiveCard(write: Write, user: User, input: z.infer<typeof versionSchema>) {
-  await cardToChange(write.db, user, input);
+  await cardToChange(write.db, user, 'can_delete_or_archive_cards', input);
   return { card: await archive(write, input.cardId) };
 }
 
@@ -238,7 +241,7 @@ export async function rehomeArchived({ db, boardId, emit }: Write, from: ColumnR
 }
 
 export async function restoreCard({ db, emit }: Write, user: User, input: z.infer<typeof versionSchema>) {
-  requireCoordinator(user);
+  requireElevated(user, 'can_delete_or_archive_cards');
   const before = await findCard(db, user.boardId, input.cardId);
   requireVersion(before, input.version);
   if (!before.archivedAt) throw new AppError('invalid', 'This card is not archived.');
@@ -251,7 +254,7 @@ export async function restoreCard({ db, emit }: Write, user: User, input: z.infe
 }
 
 export async function deleteCard({ db, emit }: Write, user: User, input: z.infer<typeof versionSchema>) {
-  requireCoordinator(user);
+  requireElevated(user, 'can_delete_or_archive_cards');
   const card = await findCard(db, user.boardId, input.cardId);
   requireVersion(card, input.version);
   await db.query('DELETE FROM cards WHERE id = $1', [card.id]);

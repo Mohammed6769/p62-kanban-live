@@ -3,7 +3,7 @@ import { ApiError, messageOf } from '../lib/api.ts';
 import { changesOf, fieldsOf, same, type Draft } from '../lib/drafts.ts';
 import { describeEvent } from '../lib/history.ts';
 import { confirmRemoval, removalRequest, type Removal } from '../lib/removal.ts';
-import { canComment, canDelete, canEdit, canWrite, isDelivered, restoreColumn } from '../lib/permissions.ts';
+import { canArchive, canComment, canDelete, canEdit, canWrite, isDelivered, restoreColumn } from '../lib/permissions.ts';
 import type { Card, CardDetails, CardFields } from '../lib/types.ts';
 import { useWorkspace } from '../workspace.tsx';
 import { CardFacts, CardForm } from '../components/CardForm.tsx';
@@ -43,7 +43,7 @@ export function CardDetail({ cardId, onClose }: { cardId: string; onClose(): voi
     : gone !== undefined && fetched && fetched.version < gone ? { ...(lastKnown.current ?? fetched), archivedAt: 'archived' }
       : fetched ?? lastKnown.current;
   if (newest) lastKnown.current = newest;
-  const draft = canWrite(me.role) ? w.draftList.find((d) => d.cardId === cardId) : undefined;
+  const draft = canWrite(me) ? w.draftList.find((d) => d.cardId === cardId) : undefined;
   const close = useCallback(() => { w.review(null); onClose(); }, [onClose]);
 
   const deleted = gone === Infinity || (loadError instanceof ApiError && loadError.status === 404);
@@ -63,7 +63,7 @@ export function CardDetail({ cardId, onClose }: { cardId: string; onClose(): voi
   }
 
   const archived = !!card.archivedAt;
-  const editable = !deleted && !archived && canEdit(me.role, card, board.columns);
+  const editable = !deleted && !archived && canEdit(me, card, board.columns);
   return (
     <>
       <Dialog title={card.title} onClose={close} aside={
@@ -97,7 +97,7 @@ export function CardDetail({ cardId, onClose }: { cardId: string; onClose(): voi
             {details ? <CommentList comments={details.comments} />
               : loadError ? <ErrorBlock message="Could not load comments." onRetry={() => setReload((n) => n + 1)} />
                 : <Skeleton label="Loading comments" />}
-            {!deleted && !archived && canComment(me.role, card) && (
+            {!deleted && !archived && canComment(me, card) && (
               <CommentComposer cardId={cardId} onAdded={() => setReload((n) => n + 1)} />
             )}
           </section>
@@ -208,8 +208,8 @@ function Editor({ card, draft, onClose }: { card: Card; draft: Draft | undefined
         <button type="button" disabled={!dirty || saving} onClick={() => { setDiscarded(draft!); drafts.remove(card.id); }}>Discard changes</button>
         {saved && !dirty && <span className="note tone-success" role="status"><Icon name="check" /><span>Saved</span></span>}
         <span className="grow" />
-        <button type="button" disabled={!online} onClick={() => ask('archive')}>Archive card</button>
-        {canDelete(me.role) && (
+        {canArchive(me) && <button type="button" disabled={!online} onClick={() => ask('archive')}>Archive card</button>}
+        {canDelete(me) && (
           <button type="button" className="danger" disabled={!online} onClick={() => ask('delete')}><Icon name="trash" />Delete card</button>
         )}
       </div>

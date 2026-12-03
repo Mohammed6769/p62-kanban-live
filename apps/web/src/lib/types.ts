@@ -1,10 +1,21 @@
 export type Role = 'coordinator' | 'member' | 'guest';
-export type User = { id: string; username: string; displayName: string; email?: string | null; role: Role; boardId: string };
+export const LABEL_COLORS = ['red', 'blue', 'amber', 'green', 'purple', 'teal', 'pink', 'gray'] as const;
+export type LabelColor = (typeof LABEL_COLORS)[number];
+export const PERMISSIONS = [
+  'can_create_cards', 'can_move_cards', 'can_edit_cards', 'can_delete_or_archive_cards',
+  'can_manage_labels', 'can_manage_columns', 'can_comment', 'can_invite',
+] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+export type Permissions = Record<Permission, boolean>;
+export type CustomRole = { id: string; name: string; color: LabelColor };
+export type User = {
+  id: string; username: string; displayName: string; email?: string | null; role: Role; boardId: string;
+  permissions?: Permissions; customRole?: CustomRole | null;
+};
+export type WorkspaceRole = { id: string; name: string; color: LabelColor; permissions: Permissions; memberCount: number };
 export type WorkspaceInfo = { id: string; name: string; slug: string | null; role: Role };
 export type ColumnKind = 'ready' | 'reserved' | 'delivered' | 'done' | null;
 export type Column = { id: string; name: string; kind: ColumnKind; position: string };
-export const LABEL_COLORS = ['red', 'blue', 'amber', 'green', 'purple', 'teal', 'pink', 'gray'] as const;
-export type LabelColor = (typeof LABEL_COLORS)[number];
 export type Label = { id: string; name: string; color: LabelColor };
 export type CardFields = {
   title: string; description: string; assigneeId: string | null; dueDate: string | null; labels: string[];
