@@ -9,17 +9,18 @@ import { listNotifications } from './notifications.ts';
 import * as roles from './roles.ts';
 import type { User } from './permissions.ts';
 import { id } from './validate.ts';
-import { listWorkspaces } from './workspaces.ts';
+import * as spaces from './workspaces.ts';
 import type { Hub } from './ws.ts';
 
 const MAX_BODY = 100_000;
+const MAX_AVATAR_BODY = 1_600_000;
 
-async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+async function readBody(req: IncomingMessage, limit = MAX_BODY): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > MAX_BODY) throw new AppError('invalid', 'The request is too large.');
+    if (size > limit) throw new AppError('invalid', 'The request is too large.');
     chunks.push(chunk);
   }
   if (!size) return {};
@@ -65,7 +66,14 @@ export function createHandler(pool: pg.Pool, hub: () => Hub, loginLimit: LoginLi
     }],
     read('/api/me', async ({ user }) => ({ user })),
     read('/api/users', ({ user }) => auth.listUsers(pool, user)),
-    read('/api/workspaces', ({ user }) => listWorkspaces(pool, user.id)),
+    read('/api/workspaces', ({ user }) => spaces.listWorkspaces(pool, user.id)),
+    read('/api/workspaces/current', ({ user }) => spaces.currentWorkspace(pool, user)),
+    ['POST', path('/api/workspaces'), async ({ user, body }) => ({ status: 201, body: await spaces.createNamedWorkspace(pool, user, body) })],
+    ['PATCH', path('/api/workspaces/current'), async ({ user, body }) => ({ body: await spaces.renameWorkspace(pool, user, body) })],
+    ['POST', path('/api/workspaces/join'), async ({ user, body }) => ({ body: await spaces.joinWorkspace(pool, user, body) })],
+    ['POST', path('/api/workspaces/join-code/regenerate'), async ({ user }) => ({ body: await spaces.regenerateJoinCode(pool, user) })],
+    ['PUT', path('/api/me/avatar'), async ({ user, body }) => ({ body: await spaces.setAvatar(pool, user, body) })],
+    ['DELETE', path('/api/me/avatar'), async ({ user }) => ({ body: await spaces.setAvatar(pool, user, { avatarUrl: null }) })],
     read('/api/board', ({ user }) => getBoard(pool, user.boardId)),
     read('/api/cards/archived', ({ user }) => getArchived(pool, user.boardId)),
     read('/api/cards/:id', async ({ user, param }) => {
@@ -74,6 +82,7 @@ export function createHandler(pool: pg.Pool, hub: () => Hub, loginLimit: LoginLi
     }),
     read('/api/notifications', ({ user }) => listNotifications(pool, user)),
     read('/api/roles', ({ user }) => roles.listRoles(pool, user)),
+    read('/api/roles/assignable', ({ user }) => roles.assignableRoles(pool, user)),
     ['POST', path('/api/roles'), async ({ user, body }) => ({ status: 201, body: await roles.createRole(pool, user, body) })],
     ['PATCH', path('/api/roles/:id'), async ({ user, body, param }) => ({ body: await roles.updateRole(pool, user, { ...body, roleId: param }) })],
     ['DELETE', path('/api/roles/:id'), async ({ user, param }) => ({ body: await roles.deleteRole(pool, user, { roleId: param }) })],
@@ -119,7 +128,7 @@ export function createHandler(pool: pg.Pool, hub: () => Hub, loginLimit: LoginLi
     for (const [routeMethod, pattern, run] of routes) {
       const match = method === routeMethod && pattern.exec(pathname);
       if (match) {
-        return run({ user, tokenHash, param: match[1] ?? '', body: method === 'GET' ? {} : await readBody(req) });
+        return run({ user, tokenHash, param: match[1] ?? '', body: method === 'GET' ? {} : await readBody(req, pathname === '/api/me/avatar' ? MAX_AVATAR_BODY : MAX_BODY) });
       }
     }
     throw new AppError('not_found', 'Not found.');

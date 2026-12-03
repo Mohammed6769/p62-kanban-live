@@ -56,6 +56,6 @@ designs:
     name: Sign-in, sign-up and accept invite
     status: implemented
     mock: docs/design/mocks/DS-007.md
-    notes: "sign in with username or email and password; sign up; set a password through a single-use invite link (D-011); general workflow showcase; board header workspace switcher and adaptive summary strip"
+    notes: "sign in with username or email and password; sign up; set a password through a single-use invite link (D-011); general workflow showcase; KanbanRO brand; split-screen board hub at /workspaces (boards by name, create, join with code); adaptive summary strip"
     source: apps/web/src/screens/SignIn.tsx
-    screens: "docs/design/screens/DS-007.{light,dark}[.small].png and DS-007-signup.*, DS-007-accept.*"
+    screens: "docs/design/screens/DS-007.{light,dark}[.small].png and DS-007-signup.*, DS-007-accept.*, DS-007-hub.*"

@@ -3,7 +3,7 @@ import { api, CHECK, column, COORDINATOR, expect, PASSWORD, signIn, test, unique
 test('the sign-in showcase is a general workflow preview, not a fleet pitch', async ({ page }) => {
   await page.goto('/');
   const showcase = page.locator('.auth-showcase');
-  await expect(showcase).toContainText('P62 Board');
+  await expect(showcase).toContainText('KanbanRO');
   for (const text of ['Backlog', 'In Progress', 'Review', 'Done', 'Software', 'Operations', 'Sales', 'Fleet']) {
     await expect(showcase).toContainText(text);
   }
@@ -26,7 +26,6 @@ test('a new sign-up gets a clean personal board and the summary adapts to it', a
   await expect(summary).toContainText('Overdue alerts');
   await expect(summary).not.toContainText('Portfolio value');
   await expect(page.getByRole('group', { name: 'Filters' })).toContainText('Bug');
-  await expect(page.getByLabel('Workspace')).toHaveCount(0);
 
   const token = (await api('POST', '/api/auth/login', undefined, { login: username, password: PASSWORD })).token as string;
   const board = await api('GET', '/api/board', token);
@@ -49,7 +48,8 @@ test('an existing account invited to the demo board switches between workspaces'
   const page = await context.newPage();
   await page.goto('/');
   await expect(column(page, 'To Do')).toBeVisible();
-  await page.getByLabel('Workspace').selectOption({ label: 'Demo Fleet' });
+  await page.getByRole('link', { name: 'Boards' }).click();
+  await page.getByRole('button', { name: 'Open Demo Fleet' }).click();
   await expect(column(page, CHECK)).toBeVisible();
   await expect(column(page, 'To Do')).toHaveCount(0);
   await page.reload();

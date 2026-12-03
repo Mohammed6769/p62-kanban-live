@@ -11,10 +11,11 @@ import { Bell } from '../components/Bell.tsx';
 import { CardLabels } from '../components/CardLabels.tsx';
 import { LabelManager } from '../components/LabelManager.tsx';
 import { Link } from '../components/Link.tsx';
+import { ProfileChip } from '../components/Profile.tsx';
 import { ThemeToggle } from '../components/ThemeToggle.tsx';
 import { MoveMenu } from '../components/MoveMenu.tsx';
 import { ConnectionBanner, DraftNotices, RejectedBanner, useNow } from '../components/Notices.tsx';
-import { Avatars, Confirm, Dialog, ErrorBlock, formatDay, Icon, Popover, RoleBadge } from '../components/ui.tsx';
+import { Avatar, Avatars, Confirm, Dialog, ErrorBlock, formatDay, Icon, Popover, RoleBadge } from '../components/ui.tsx';
 import { NewCard } from './NewCard.tsx';
 import { useDrag, type Drag } from './useDrag.ts';
 
@@ -52,10 +53,12 @@ export function Board() {
   return (
     <main className="page board-page">
       <header className="topbar">
-        <h1>Board</h1>
-        <span className="caption muted">{me.displayName}</span>
+        <span className="brand">KanbanRO</span>
+        <Link to="/workspaces" className="button">Boards</Link>
+        <h1 className="sr-only">Board</h1>
+        <strong className="board-name" title={w.boardName}>{w.boardName}</strong>
+        <ProfileChip />
         <RoleBadge user={me} />
-        <WorkspaceSwitcher />
         <Avatars people={w.presence} label="Online now" />
         <Bell />
         <ThemeToggle />
@@ -158,7 +161,7 @@ function BoardCard({ card, now, drag, filters, onPointerDown }: {
   const { me, board, users, presence, online, moving } = useWorkspace();
   const movable = canMove(me, card, board!.columns) && !moving[card.id];
   const overdue = isOverdue(card, board!.columns, now);
-  const assignee = users.find((u) => u.id === card.assigneeId)?.displayName;
+  const assignee = users.find((u) => u.id === card.assigneeId);
   return (
     <article className="card" aria-label={card.title} data-card-id={card.id} data-dragging={drag?.card.id === card.id}
       data-due={overdue ? 'overdue' : isDueSoon(card, now) ? 'soon' : undefined}
@@ -167,7 +170,7 @@ function BoardCard({ card, now, drag, filters, onPointerDown }: {
       <CardLabels ids={card.labels} />
       <button type="button" className="link card-title" title={card.title} onClick={() => navigate(`/cards/${card.id}`)}>{card.title}</button>
       <div className="row caption muted">
-        <span>{assignee ?? (card.assigneeId ? 'Assigned' : 'Unassigned')}</span>
+        <span className="assignee">{assignee && <Avatar size="sm" user={assignee} />}{assignee?.displayName ?? (card.assigneeId ? 'Assigned' : 'Unassigned')}</span>
         {card.dueDate && (
           <span className={`note ${overdue ? 'tone-danger' : isDueSoon(card, now) ? 'tone-warning' : ''}`}>
             <Icon name="clock" />{formatDay(card.dueDate)}{overdue ? ' · Overdue' : isDueSoon(card, now) ? ' · Due soon' : ''}
@@ -228,18 +231,6 @@ function ColumnMenu({ column, onRename }: { column: Column; onRename(): void }) 
       </Dialog>
     )}
     </>
-  );
-}
-
-function WorkspaceSwitcher() {
-  const { workspaces, switchWorkspace, me } = useWorkspace();
-  if (workspaces.length < 2) return null;
-  return (
-    <label className="caption workspace-switcher">Workspace
-      <select value={me.boardId} onChange={(e) => switchWorkspace(e.target.value)}>
-        {workspaces.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-      </select>
-    </label>
   );
 }
 

@@ -7,6 +7,7 @@ import { AcceptInvite, SignIn, SignUp } from './screens/SignIn.tsx';
 import { Board } from './screens/Board.tsx';
 import { Archived } from './screens/Archived.tsx';
 import { Admin } from './screens/Admin.tsx';
+import { Hub } from './screens/Hub.tsx';
 import { CardDetail } from './screens/CardDetail.tsx';
 import { WorkspaceProvider } from './workspace.tsx';
 
@@ -42,14 +43,14 @@ export function App() {
     workspaceRef.current = boardId;
   }, []);
 
-  const signedIn = useCallback((next: Session) => {
+  const signedIn = useCallback((next: Session, to = '/') => {
     localStorage.setItem(TOKEN, next.token);
     remember(next.user.boardId);
     tokenRef.current = next.token;
     setToken(next.token);
     setSession(next);
     setNotice('');
-    navigate('/');
+    navigate(to);
   }, [remember]);
 
   const switchWorkspace = useCallback((boardId: string) => {
@@ -57,6 +58,8 @@ export function App() {
     setSession(null);
     navigate('/');
   }, [remember]);
+
+  const signedInToHub = useCallback((next: Session) => signedIn(next, '/workspaces'), [signedIn]);
 
   const signOut = useCallback(() => {
     const leaving = tokenRef.current;
@@ -82,7 +85,7 @@ export function App() {
   const invite = /^\/invite\/([^/]+)$/.exec(path)?.[1];
   if (invite) return <AcceptInvite api={api} token={invite} onSignedIn={signedIn} />;
   if (!token && path === '/sign-up') return <SignUp api={api} onSignedIn={signedIn} />;
-  if (!token) return <SignIn api={api} notice={notice} onSignedIn={signedIn} />;
+  if (!token) return <SignIn api={api} notice={notice} onSignedIn={signedInToHub} />;
   if (!session) {
     return (
       <main className="page">
@@ -92,6 +95,7 @@ export function App() {
       </main>
     );
   }
+  if (path === '/workspaces') return <Hub api={api} user={session.user} onOpen={switchWorkspace} signOut={signOut} />;
   return (
     <WorkspaceProvider key={`${session.token}:${session.user.boardId}`} api={api} token={session.token} user={session.user}
       onSessionEnded={ended} signOut={signOut} onSwitch={switchWorkspace}>

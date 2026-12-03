@@ -16,6 +16,7 @@
 - D-008 · Detect conflicts, keep the draft, show both versions
 - D-011 · Workspaces: every sign-up gets its own, invites add people to one, the fleet demo stays in Demo Fleet
 - D-012 · Custom roles per workspace: a custom role sits on top of Member, with eight permission flags the server enforces
+- D-013 · KanbanRO boards: named boards, a shareable join code that joins as Guest, profile pictures, and a hub after sign-in
 
 ---
 
@@ -102,5 +103,15 @@
 - **Why:** Teams need roles between Member and Guest without changing the three built-in roles.
 - **Rejected:** Inviting straight into a custom role (invites carry built-in roles only); a flag to unlock the delivered column.
 - **Evidence:** User request, 2026-12-03; `apps/api/migrations/004_custom_roles.sql`; `apps/api/src/permissions.ts`; C-006
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-03
+
+## D-013 · KanbanRO boards: named boards, a shareable join code that joins as Guest, profile pictures, and a hub after sign-in
+- **Status:** approved
+- **Date:** 2026-12-03
+- **Rule:** The product is called KanbanRO. A signed-in user may create any number of boards by giving a name of 2 to 60 characters (default columns, labels, creator is Coordinator); the Coordinator may rename it. Every board has a unique `join_code` (`KRO-XXXX`, uppercase) that the Coordinator may regenerate and that people who can invite may see; any signed-in user who enters it joins as `guest` (idempotent). Members with `can_invite` may change non-Coordinator roles, built-in or custom. Every user may keep one profile picture (PNG, JPEG or WebP, at most 1 MB, stored as a data URL in `users.avatar_url`; initials when none). After sign-in the web app opens the hub at `/workspaces`, which lists the user's boards by name. Sign-up still creates a personal workspace (D-011); the demo trucks stay in Demo Fleet.
+- **Why:** Teams of any domain need several named boards and an easy way to bring people in without an invite link.
+- **Rejected:** Joining as Member by default (a code may leak); a separate image store or URL (extra service, hotlinking).
+- **Evidence:** User request, 2026-12-03; `apps/api/migrations/005_join_codes_avatars.sql`; `apps/api/src/workspaces.ts`; C-007
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-03

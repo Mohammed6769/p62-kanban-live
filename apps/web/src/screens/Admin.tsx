@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { messageOf } from '../lib/api.ts';
 import { invitableRoles } from '../lib/permissions.ts';
-import type { Role, User, WorkspaceRole } from '../lib/types.ts';
+import type { AssignableRole, Role, User, WorkspaceInfo } from '../lib/types.ts';
 import { Roles } from '../components/Roles.tsx';
 import { useWorkspace } from '../workspace.tsx';
 import { Link } from '../components/Link.tsx';
 import { ThemeToggle } from '../components/ThemeToggle.tsx';
 import { ConnectionBanner } from '../components/Notices.tsx';
-import { Banner, Confirm, ErrorBlock, formatTime, RoleBadge, ROLE_NAMES, Skeleton } from '../components/ui.tsx';
+import { Avatar, Banner, Confirm, ErrorBlock, formatTime, RoleBadge, ROLE_NAMES, Skeleton } from '../components/ui.tsx';
 
 const ROLES = Object.entries(ROLE_NAMES) as [Role, string][];
-const initialsOf = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const choiceOf = (user: User) => (user.customRole ? `custom:${user.customRole.id}` : user.role);
 
 export function Admin() {
   const { me } = useWorkspace();
   const coordinator = me.role === 'coordinator';
+  const manager = coordinator || invitableRoles(me).length > 0;
   return (
     <main className="page">
       <div className="admin">
@@ -26,9 +26,7 @@ export function Admin() {
         </header>
         {coordinator && <p className="muted">Manage your workspace team: invite people, define roles and choose who can do what.</p>}
         <ConnectionBanner />
-        {coordinator ? <Manage />
-          : invitableRoles(me.role).length ? <InviteForm onInvited={() => {}} />
-            : <p>Only the Coordinator can open this page.</p>}
+        {manager ? <Manage coordinator={coordinator} /> : <p>Only the Coordinator can open this page.</p>}
       </div>
     </main>
   );
@@ -72,7 +70,7 @@ function InviteForm({ onInvited }: { onInvited(): void }) {
         <label className="field grow">Role
           <select aria-label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
             <option value="" disabled>Choose a role</option>
-            {invitableRoles(me.role).map((value) => <option key={value} value={value}>{ROLE_NAMES[value]}</option>)}
+            {invitableRoles(me).map((value) => <option key={value} value={value}>{ROLE_NAMES[value]}</option>)}
           </select>
         </label>
         <button type="submit" className="primary" disabled={!username || !role || !online || inviting}>
@@ -91,7 +89,87 @@ function InviteForm({ onInvited }: { onInvited(): void }) {
   );
 }
 
-function Manage() {
+function copyText(text: string): boolean {
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.setAttribute('readonly', '');
+  field.style.position = 'fixed';
+  field.style.opacity = '0';
+  document.body.append(field);
+  field.select();
+  const done = document.execCommand('copy');
+  field.remove();
+  return done;
+}
+
+function BoardCode({ coordinator }: { coordinator: boolean }) {
+  const { api, online, boardName, reloadWorkspaces } = useWorkspace();
+  const [workspace, setWorkspace] = useState<WorkspaceInfo | null>(null);
+  const [failure, setFailure] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [name, setName] = useState(boardName);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    api<{ workspace: WorkspaceInfo }>('GET', '/api/workspaces/current')
+      .then((r) => { setWorkspace(r.workspace); setName(r.workspace.name); })
+      .catch((error) => setFailure(messageOf(error)));
+  }, [api]);
+
+  async function copy() {
+    try {
+      if (navigator.clipboard) await navigator.clipboard.writeText(workspace!.joinCode!);
+      else if (!copyText(workspace!.joinCode!)) throw new Error('copy failed');
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setFailure('Could not copy. Select the code and copy it yourself.');
+    }
+  }
+  async function regenerate() {
+    setFailure('');
+    try {
+      const { joinCode } = await api<{ joinCode: string }>('POST', '/api/workspaces/join-code/regenerate', {});
+      setWorkspace((current) => current && { ...current, joinCode });
+    } catch (error) {
+      setFailure(messageOf(error));
+    }
+  }
+  async function rename(event: FormEvent) {
+    event.preventDefault();
+    setFailure('');
+    setSaved(false);
+    try {
+      const r = await api<{ workspace: WorkspaceInfo }>('PATCH', '/api/workspaces/current', { name });
+      setWorkspace(r.workspace);
+      setSaved(true);
+      reloadWorkspaces();
+    } catch (error) {
+      setFailure(messageOf(error));
+    }
+  }
+
+  return (
+    <section className="panel stack" aria-label="Board settings">
+      <div className="code-bar">
+        <span className="caption muted">Board join code</span>
+        <code aria-label="Board join code">{workspace?.joinCode ?? '…'}</code>
+        <button type="button" disabled={!workspace?.joinCode} onClick={() => void copy()}>{copied ? 'Copied' : 'Copy code'}</button>
+        {coordinator && <button type="button" disabled={!online} onClick={() => void regenerate()}>Regenerate code</button>}
+      </div>
+      <p className="caption muted">Anyone signed in who enters this code joins as a Guest. Change their role in the Users table.</p>
+      {coordinator && (
+        <form className="code-bar" aria-label="Rename board" onSubmit={(e) => void rename(e)}>
+          <label className="field grow">Board name<input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></label>
+          <button type="submit" disabled={!online || name.trim().length < 2 || name.trim() === workspace?.name}>Rename board</button>
+        </form>
+      )}
+      {saved && <Banner tone="success">Board renamed.</Banner>}
+      {failure && <ErrorBlock message={failure} />}
+    </section>
+  );
+}
+
+function Manage({ coordinator }: { coordinator: boolean }) {
   const { api, me, online, disconnected, loadUsers } = useWorkspace();
   const [users, setUsers] = useState<User[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -102,10 +180,10 @@ function Manage() {
   }, [api, loadUsers]);
   useEffect(() => { if (!disconnected) load(); }, [load, online, disconnected]);
 
-  const [roles, setRoles] = useState<WorkspaceRole[]>([]);
+  const [roles, setRoles] = useState<AssignableRole[]>([]);
   const loadRoles = useCallback(() => {
-    api<{ roles: WorkspaceRole[] }>('GET', '/api/roles').then((r) => setRoles(r.roles)).catch(() => {});
-  }, [api]);
+    api<{ roles: AssignableRole[] }>('GET', coordinator ? '/api/roles' : '/api/roles/assignable').then((r) => setRoles(r.roles)).catch(() => {});
+  }, [api, coordinator]);
   useEffect(() => { if (!disconnected) loadRoles(); }, [loadRoles, online, disconnected]);
 
   const [chosen, setChosen] = useState<Record<string, string>>({});
@@ -132,8 +210,9 @@ function Manage() {
 
   return (
     <>
+      <BoardCode coordinator={coordinator} />
       <InviteForm onInvited={load} />
-      <Roles onChanged={() => { load(); loadRoles(); }} />
+      {coordinator && <Roles onChanged={() => { load(); loadRoles(); }} />}
 
       <section className="panel stack" aria-label="Users">
         <h2>Users</h2>
@@ -152,20 +231,21 @@ function Manage() {
                     <tr key={user.id}>
                       <td>
                         <div className="member">
-                          <span className={`initials label-${user.customRole?.color ?? 'gray'}`} aria-hidden="true">{initialsOf(user.displayName)}</span>
+                          <Avatar user={user} />
                           <span>{user.displayName}<span className="caption muted member-meta"> @{user.username}{user.email && ` · ${user.email}`}</span></span>
                         </div>
                       </td>
                       <td><RoleBadge user={user} /></td>
                       <td>
-                        <select aria-label={`Role for ${user.username}`} value={next}
+                        <select aria-label={`Role for ${user.username}`} value={next} disabled={!coordinator && user.role === 'coordinator'}
                           onChange={(e) => setChosen((all) => ({ ...all, [user.id]: e.target.value }))}>
-                          {ROLES.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+                          {ROLES.filter(([value]) => coordinator || value !== 'coordinator' || user.role === 'coordinator')
+                            .map(([value, name]) => <option key={value} value={value}>{name}</option>)}
                           {roles.map((role) => <option key={role.id} value={`custom:${role.id}`}>{role.name}</option>)}
                         </select>
                       </td>
                       <td>
-                        <button type="button" disabled={next === choiceOf(user) || !online} onClick={() => setAsking({ user, choice: next })}>Save role</button>
+                        <button type="button" disabled={next === choiceOf(user) || !online || (!coordinator && user.role === 'coordinator')} onClick={() => setAsking({ user, choice: next })}>Save role</button>
                       </td>
                     </tr>
                   );

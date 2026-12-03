@@ -138,3 +138,13 @@
 - **Checks:** type check and build passed, web unit 71/71, browser 40/40 in Docker, screenshots regenerated and viewed (light, dark, 1440 and 360 px), no `//` comments in `apps/web`, ledger lint passed.
 - **Human review:** approved
 
+
+## 2026-12-03 · KanbanRO: named boards, hub, join codes, avatars (`feat/kanbanro-hub`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** rebrand to KanbanRO; named boards with `POST /api/workspaces` and rename; Demo Fleet isolation; split-screen board hub at `/workspaces`; board name in the header; adaptive KPI strip; `join_code` with join, copy and regenerate; profile avatars; Admin for people who can invite; tests; ledger; PR, merge, rebuild.
+- **Produced:** migration `005_join_codes_avatars.sql` (`boards.join_code` backfilled, `users.avatar_url`); `workspaces.ts` routes (`POST/GET/PATCH /api/workspaces…`, `join`, `join-code/regenerate`, `PUT/DELETE /api/me/avatar`); `GET /api/roles/assignable`; role changes open to `can_invite` (not for Coordinators); web `Hub`, `Profile`, `Avatar`, Admin join-code bar and rename, avatars on header, cards, comments and team table, KanbanRO brand, EUR amounts count for the summary strip. D-013 added; C-007 supersedes C-006.
+- **AI choices to confirm:** sign-up still creates a personal workspace (D-011 untouched), and sign-up and invite links still open the board while sign-in opens the hub; a joined user is a Guest; avatars are data URLs in the database; the workspace switcher dropdown was removed in favor of the hub; `GET /api/roles` stays Coordinator-only (an existing test asserts it) so `can_invite` users read `GET /api/roles/assignable`; the join code is shown only to people who can invite; D-013 and C-007 were added from this request without a separate PROPOSAL step.
+- **Existing tests edited:** `auth.spec.ts` and `workspaces.spec.ts` (new landing on the hub, brand name, switcher replaced by the Boards button). No other assertion changed.
+- **Checks:** type check passed, API 99 tests, web unit 75, browser 46 in Docker, screenshots regenerated (incl. DS-007-hub), no `//` comments in `apps/api` or `apps/web`, ledger lint run below.
+- **Human review:** approved

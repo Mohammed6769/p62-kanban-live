@@ -9,11 +9,13 @@ export type Permission = (typeof PERMISSIONS)[number];
 export type Permissions = Record<Permission, boolean>;
 export type CustomRole = { id: string; name: string; color: LabelColor };
 export type User = {
-  id: string; username: string; displayName: string; email?: string | null; role: Role; boardId: string;
+  id: string; username: string; displayName: string; email?: string | null; avatarUrl?: string | null; role: Role; boardId: string;
   permissions?: Permissions; customRole?: CustomRole | null;
 };
 export type WorkspaceRole = { id: string; name: string; color: LabelColor; permissions: Permissions; memberCount: number };
-export type WorkspaceInfo = { id: string; name: string; slug: string | null; role: Role };
+export type WorkspaceInfo = {
+  id: string; name: string; slug: string | null; role: Role; cardCount: number; memberCount: number; joinCode?: string;
+};
 export type ColumnKind = 'ready' | 'reserved' | 'delivered' | 'done' | null;
 export type Column = { id: string; name: string; kind: ColumnKind; position: string };
 export type Label = { id: string; name: string; color: LabelColor };
@@ -34,6 +36,7 @@ export type BoardEvent = {
 export type Notification = {
   id: string; type: 'mention' | 'reserved' | 'due_soon'; cardId: string; createdAt: string; readAt: string | null;
 };
+export type AssignableRole = { id: string; name: string; color: LabelColor };
 export type Present = { id: string; username: string; displayName: string; role: Role; cardIds: string[] };
 export type Snapshot = { board: { id: string; name: string; lastSeq: number }; columns: Column[]; cards: Card[]; labels: Label[] };
 export type CardDetails = { card: Card; comments: Comment[]; history: BoardEvent[] };

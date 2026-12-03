@@ -8,7 +8,8 @@ export function checklistOf(description: string): { done: number; total: number 
 }
 
 export function minimumPrice(description: string): number | null {
-  const found = /minimum price\s*:?\s*(\d[\d .,]*\d|\d)/i.exec(description);
+  const found = /minimum price\s*:?\s*(\d[\d .,]*\d|\d)/i.exec(description)
+    ?? /(\d[\d .,]*\d|\d)\s*(?:EUR\b|€)/i.exec(description);
   if (!found) return null;
   const value = Number(found[1]!.replace(/[ .,]/g, ''));
   return Number.isFinite(value) ? value : null;

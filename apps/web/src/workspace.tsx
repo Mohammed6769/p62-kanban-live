@@ -16,8 +16,11 @@ type Move = { card: Card; toColumnId: string; afterCardId: string | null };
 type Workspace = {
   api: Api;
   me: User;
+  updateMe(patch: Partial<User>): void;
   signOut(): void;
   workspaces: WorkspaceInfo[];
+  boardName: string;
+  reloadWorkspaces(): void;
   switchWorkspace(boardId: string): void;
   board: BoardState | null;
   boardError: string;
@@ -131,9 +134,10 @@ export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, o
     saved.forEach(applyReply);
   }), [api, drafts, applyReply]);
 
-  useEffect(() => {
+  const reloadWorkspaces = useCallback(() => {
     api<{ workspaces: WorkspaceInfo[] }>('GET', '/api/workspaces').then((r) => setWorkspaces(r.workspaces)).catch(() => {});
   }, [api]);
+  useEffect(reloadWorkspaces, [reloadWorkspaces]);
 
   const [loadAttempt, setLoadAttempt] = useState(0);
   useEffect(() => {
@@ -237,7 +241,7 @@ export function WorkspaceProvider({ api, token, user, onSessionEnded, signOut, o
   }, [api]);
 
   const value: Workspace = {
-    api, me, signOut, workspaces, switchWorkspace: onSwitch, board, boardError, loadBoard: () => setLoadAttempt((n) => n + 1), applyReply,
+    api, me, updateMe: (patch) => { setMe((current) => ({ ...current, ...patch })); loadUsers(); }, signOut, workspaces, boardName: workspaces.find((x) => x.id === user.boardId)?.name ?? '', reloadWorkspaces, switchWorkspace: onSwitch, board, boardError, loadBoard: () => setLoadAttempt((n) => n + 1), applyReply,
     users, loadUsers, status, online: status === 'online',
     disconnected: status === 'offline' || status === 'reconnecting', backOnline, presence, view,
     notifications, notificationsError, loadNotifications, markRead, markAllRead,
