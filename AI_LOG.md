@@ -182,3 +182,12 @@
 - **Produced:** `apps/api/test/guest-move.test.ts`: a cross-column move and a reorder are refused with `forbidden`, cards and stored tables stay unchanged, and the same message succeeds for the Coordinator. No product code changed; the server already enforced this (D-003).
 - **Checks:** see PR; no `//` comments in `apps/api` or `apps/web`.
 - **Human review:** approved
+
+## 2026-12-03 · 30 s disconnect recovery in the browser (`test/reconnect-30s`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **Asked:** an automated test of two clients where Client B is disconnected for 30 s while Client A changes the board, and B recovers every change in order without a refresh.
+- **Produced:** `apps/web/e2e/reconnect.spec.ts`: B goes offline for a real 30 s; A's side creates a card, moves a card and adds a comment; B shows none of it while offline, then reconnects on its own, shows all three, receives the events once with consecutive sequence numbers, and is never reloaded. No product code changed. The API-level 30 s replay test already existed in `replay.test.ts`.
+- **AI choices to confirm:** the disconnect is the browser going offline and back online (Playwright `setOffline`), not a server outage; Client A's changes are sent through the API with A's session while A's page shows them.
+- **Checks:** see PR; no `//` comments in `apps/api` or `apps/web`.
+- **Human review:** approved
