@@ -21,15 +21,20 @@ export function createStaticHandler(dir: string) {
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const { pathname } = new URL(req.url ?? '/', 'http://localhost');
     if ((req.method !== 'GET' && req.method !== 'HEAD') || isApi(pathname)) return false;
+    const notFound = () => {
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+      res.end('Not found');
+      return true;
+    };
     let file: string;
     try {
       file = normalize(join(dir, decodeURIComponent(pathname)));
     } catch {
-      return false;
+      return notFound();
     }
-    if (file !== dir && !file.startsWith(dir + sep)) return false;
+    if (file !== dir && !file.startsWith(dir + sep)) return notFound();
     const asset = extname(file) !== '' && existsSync(file) && statSync(file).isFile();
-    if (!asset && extname(pathname) !== '') return false;
+    if (!asset && extname(pathname) !== '') return notFound();
     const target = asset ? file : join(dir, 'index.html');
     const headers: Record<string, string> = {
       'content-type': TYPES[extname(target)] ?? 'application/octet-stream',

@@ -166,3 +166,11 @@
 - **AI choices to confirm:** there is no compile step because Node 26 runs the `.ts` sources (as the Docker image does), so `npm start` runs `node apps/api/src/main.ts`; `.npmrc` `include=dev` so `npm ci` still installs Vite when Render sets `NODE_ENV=production`; the static handler serves only GET and HEAD outside `/api`, `/ws`, `/health`, and unknown files with an extension are 404; `PORT` empty falls back to 3000. Not changed: behind Render the sign-in limit sees the proxy address unless `X-Real-IP` is set, so attempts are counted per login name across all clients.
 - **Checks:** see PR; no `//` comments in `apps/api` or `apps/web`.
 - **Human review:** approved
+
+## 2026-12-03 · Fix: static 404 and a premature merge (`fix/static-404`)
+
+- **Tool:** Claude Code (Claude Sonnet 5.5).
+- **What happened:** PR #13 was merged while its test and CI run had failed, because my command chained the merge after the check watch without stopping on failure. The failing test was `static.test.ts`: a missing file such as `/missing.js` fell through to the API and got 401.
+- **Produced:** the static handler now answers 404 itself for missing files and paths outside the web folder. No assertion changed.
+- **Checks:** see PR.
+- **Human review:** approved
